@@ -14,8 +14,6 @@ Host *
   IdentityFile ~/.ssh/id_ed25519
   IdentitiesOnly yes
 {{- if eq .chezmoi.os "darwin" }}
-  # chezmoi writes id_ed25519 from 1Password, so ssh reads the file and needs no
-  # approval at the Mac: it works while 1Password is locked or from a remote session.
   IdentityAgent none
 {{- end }}
 
