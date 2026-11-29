@@ -402,6 +402,10 @@ printf '%s' "$existing" | jq --argjson m "$managed" '
   | .enabledPlugins["session-report@claude-plugins-official"] = false
   | .enabledPlugins["humanizer@humanizer"] = false
   | .enabledPlugins["andrej-karpathy-skills@karpathy-skills"] = false
+{{- if or (eq .chezmoi.os "windows") .is_wsl }}
+  # The 1Password MCP server runs only on Mac and Linux, and WSL has no Linux desktop app to reach.
+  | .enabledPlugins["1password@1password"] = false
+{{- end }}
   # Caveman is uninstalled; the floor merge never drops a key, so remove its leftovers.
   | del(.enabledPlugins["caveman@caveman"], .extraKnownMarketplaces.caveman)
   # Attribution stays off in every form. sessionUrl defaults to true and the
