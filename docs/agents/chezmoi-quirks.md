@@ -4,11 +4,11 @@ Working knowledge for agents editing this repo.
 
 ## Edit the source in a worktree, not `chezmoi add`
 
-`main` changes only by a merged PR: `.githooks/pre-commit` refuses a commit on `main`. `chezmoi add` and `re-add` write into the main checkout (`~/.local/share/chezmoi`), so what they write has to be carried to a branch.
+`main` changes only by a merged PR. `.githooks/pre-commit` refuses a commit on `main`. `chezmoi add` and `re-add` write into the main checkout (`~/.local/share/chezmoi`), so their output must move to a branch.
 
 - Make a worktree (`wt -C ~/.local/share/chezmoi new <type>/<slug> --no-cd`), write straight to the source path under `home/` there, commit, push and open a PR.
 - Use `chezmoi add` only when you need its attribute or `--autotemplate` handling, then `git stash -u` in the main checkout and `git -C <worktree> stash pop`.
-- Check with `chezmoi managed | grep <name>` and `chezmoi diff <live-path>` (empty diff means source matches live).
+- Check with `chezmoi managed | grep <name>` and `chezmoi diff <live-path>`. An empty diff means source matches live.
 
 ## Path mapping
 
@@ -41,7 +41,7 @@ Set in `home/.chezmoi.toml.tmpl`:
 - Windows runs `.ps1` scripts with `powershell.exe` 5.1 so a stock machine can bootstrap. Scripts must stay 5.1-compatible; the pwsh-dependent ones relaunch themselves in pwsh 7 when it exists.
 - Windows order: `00-install-powershell` (winget pwsh 7), `00-install-mise`, `05-set-env-vars`, `06-bootstrap-work`, `08-install-winget-pkgs` (includes the 1Password CLI), `10-install-scoop`. Package lists for winget and scoop live in `home/.chezmoidata/`.
 - Use `bun x`, not `bunx`, on Windows.
-- `chezmoi update` runs `git pull`, so keep the source repo on plain git with a checked-out branch (jj's colocated detached HEAD breaks it).
+- `chezmoi update` runs `git pull`, so keep the source repo on plain git with a checked-out branch. jj's colocated detached HEAD breaks it.
 
 ## Shell
 

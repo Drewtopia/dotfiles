@@ -13,8 +13,8 @@ Reference — package sources and machine tiers
 The minimal tier is the `ephemeral` data flag. `home/.chezmoi.toml.tmpl` sets
 it for containers and cloud environments (`CODESPACES`, `REMOTE_CONTAINERS_IPC`),
 for the usernames `root`, `ubuntu`, `vagrant` and `vscode`, and when the init
-prompt is answered yes. Dev tools additionally require `dev_computer`, which is
-only asked on non-ephemeral machines.
+prompt is answered yes. Dev tools also need `dev_computer`, which is asked only
+on non-ephemeral machines.
 
 The Linux install scripts run only on Debian-family systems (`osid` of
 `linux-debian`, `linux-ubuntu` or `linux-raspbian`), targeting Debian 12+ and
@@ -29,9 +29,9 @@ Ubuntu 22.04+.
 | mise | Dev CLIs and language runtimes, dev machines only | `dot_config/mise/config.toml.tmpl` |
 | Direct download | Only what neither covers | `.chezmoiexternal.toml.tmpl` (fonts, `cue` on Ubuntu) |
 
-A tool lives in exactly one source per OS. When a dev CLI is available from
-both the OS package manager and mise, mise wins; `HOMEBREW_FORBIDDEN_FORMULAE`
-in `dot_zshenv.tmpl` stops Homebrew reinstalling tools mise owns.
+A tool lives in exactly one source per OS. If both the OS package manager and
+mise offer a dev CLI, mise wins. `HOMEBREW_FORBIDDEN_FORMULAE` in
+`dot_zshenv.tmpl` stops Homebrew reinstalling tools mise owns.
 
 ## 1Password CLI
 
