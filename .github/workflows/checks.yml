@@ -26,9 +26,11 @@ jobs:
             jq = "1.7.1"
             gitleaks = "8.28.0"
             "github:Dicklesworthstone/destructive_command_guard" = "0.16.0"
-      # Only tests that bring their own data run here; the template and shell tests need a machine's chezmoi data.
+      # Only tests that bring their own data run here; the other template and shell tests need a machine's chezmoi data.
       - name: dcg policy
         run: node --test 'tests/*.test.js'
+      - name: 1Password vaults
+        run: bash tests/op-vaults.test.sh
       - name: Claude hooks
         working-directory: home/dot_claude/hooks
         run: node --test 'tests/*.test.js'
