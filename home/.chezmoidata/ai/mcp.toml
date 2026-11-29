@@ -5,3 +5,10 @@
 # NOTE: keep this header with no servers: claude-mcp-servers reads
 # `.mcp_servers` under missingkey=error, so an absent key fails every apply.
 [mcp_servers]
+
+# Drives the Chrome profile that has the Playwright MCP Bridge extension. fnox reads
+# the extension's token from the Keychain (profile playwright in the fnox config).
+[mcp_servers.macos.playwright]
+command = "fnox"
+args = ["-P", "playwright", "exec", "--only", "PLAYWRIGHT_MCP_EXTENSION_TOKEN", "--replace", "--",
+        "npx", "-y", "@playwright/mcp@latest", "--extension"]

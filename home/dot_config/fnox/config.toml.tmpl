@@ -31,3 +31,14 @@ tools = ["exec", "request_secret"]
 [providers.op]
 type = "1password"
 vault = "{{ .opVault }}"
+{{- if eq .chezmoi.os "darwin" }}
+
+# Keychain entries are service "fnox", account = the value; no 1Password app needed.
+[providers.keychain]
+type = "keychain"
+service = "fnox"
+
+# Only `fnox -P playwright` resolves it, so no shell or other command sees the token.
+[profiles.playwright.secrets]
+PLAYWRIGHT_MCP_EXTENSION_TOKEN = { provider = "keychain", value = "PLAYWRIGHT_MCP_EXTENSION_TOKEN" }
+{{- end }}
