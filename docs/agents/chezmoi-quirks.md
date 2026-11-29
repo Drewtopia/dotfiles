@@ -46,6 +46,7 @@ Set in `home/.chezmoi.toml.tmpl`:
 ## Shell
 
 - zsh loads `.zshenv`, then `.zshrc`, which sources `~/.config/shell-loader.sh`; that sources `~/.config/shell/*.sh` in name order (`000-paths`, `010-mise`, `015-vault`, `020-shell-tools`, ...).
+- bash (WSL) gets mise's shims from `.profile` and runs `mise activate bash` in `.bashrc`, which `.profile` sources last so the activated paths land ahead of the shims.
 - carapace and `fzf --zsh` init live in `020-shell-tools.sh`, after mise activates, because they need mise's tools on PATH.
 - Machine-only overrides go in `~/.zshenv.local` and `~/.zshrc.local`, which chezmoi does not manage.
 - `HOMEBREW_FORBIDDEN_FORMULAE` in `.zshenv` blocks formulae that moved to mise. After `brew uninstall X`, add `X` to it.
