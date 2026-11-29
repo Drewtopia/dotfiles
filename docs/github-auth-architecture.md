@@ -22,7 +22,7 @@ Every item below exists under the same name in both vaults, with its secret in t
 ## SSH keys
 
 - `chezmoi apply` writes keys from 1Password to `~/.ssh/` when `op` is on PATH: `SSH Key` (ed25519, `id_ed25519`) and `SSH Key - RSA` (`id_rsa`, for Azure DevOps). One key per vault; all machines of a class share it.
-- The 1Password SSH agent offers `SSH Key`, `SSH Key - RSA` and `GitHub CLI` from `.opVault` (`home/.chezmoitemplates/1password-agent.toml`). On macOS `~/.ssh/config` and `SSH_AUTH_SOCK` point at the 1Password agent socket.
+- The 1Password SSH agent offers `SSH Key`, `SSH Key - RSA` and `GitHub CLI` from `.opVault` (`home/.chezmoitemplates/1password-agent.toml`). On macOS `SSH_AUTH_SOCK` points at the 1Password agent socket, but `~/.ssh/config` sets `IdentityAgent none` for every host, so `ssh` reads `~/.ssh/id_ed25519` and never waits on a 1Password approval.
 - `~/.ssh/config`: `IdentitiesOnly yes` with `id_ed25519`; `github.com` goes to `ssh.github.com:443` because port 22 is blocked on the corporate network; on work machines `ssh.dev.azure.com` uses `id_rsa`.
 - Work WSL uses native Linux `ssh` with the keys in `~/.ssh`, not Windows `ssh.exe`.
 
