@@ -1,6 +1,6 @@
 # GitHub auth architecture (Reference)
 
-How git, `gh`, SSH and 1Password secrets are wired across machines. Sources: `home/.chezmoi.toml.tmpl`, `home/dot_config/git/config.tmpl`, `home/dot_ssh/`, `home/dot_config/shell/private_015-vault.sh.tmpl`.
+How git, `gh`, SSH and 1Password secrets are wired across machines.
 
 ## Machine classes
 
@@ -23,7 +23,7 @@ Every item below exists under the same name in both vaults, with its secret in t
 
 - `chezmoi apply` writes keys from 1Password to `~/.ssh/` when `op` is on PATH: `SSH Key` (ed25519, `id_ed25519`) and `SSH Key - RSA` (`id_rsa`, for Azure DevOps). One key per vault; all machines of a class share it.
 - The 1Password SSH agent offers `SSH Key`, `SSH Key - RSA` and `GitHub CLI` from `.opVault` (`home/.chezmoitemplates/1password-agent.toml`). On macOS `SSH_AUTH_SOCK` points at the 1Password agent socket, but `~/.ssh/config` sets `IdentityAgent none` for every host, so `ssh` reads `~/.ssh/id_ed25519` and never waits on a 1Password approval.
-- `~/.ssh/config`: `IdentitiesOnly yes` with `id_ed25519`; `github.com` goes to `ssh.github.com:443` because port 22 is blocked on the corporate network; on work machines `ssh.dev.azure.com` uses `id_rsa`.
+- `github.com` goes to `ssh.github.com:443` because the corporate firewall blocks port 22. Azure DevOps doesn't take ed25519, so work machines use `id_rsa` for `ssh.dev.azure.com`.
 - Work WSL uses native Linux `ssh` with the keys in `~/.ssh`, not Windows `ssh.exe`.
 
 ## Tokens in the shell
@@ -42,7 +42,7 @@ Every item below exists under the same name in both vaults, with its secret in t
 
 ## chezmoi GitHub API calls
 
-`gitHubLatestReleaseAssetURL` and `gitHubLatestRelease` in `home/.chezmoiexternal.toml.tmpl` (cue on Ubuntu, Maple Mono fonts on Linux and Windows, powerlevel10k) call the GitHub API. chezmoi authenticates with `GITHUB_TOKEN` from the environment; without it the limit is 60 requests an hour. `[github]` in the config sets only `refreshPeriod = "12h"`; there is no `accessToken`.
+The `gitHubLatestRelease*` calls in `home/.chezmoiexternal.toml.tmpl` authenticate with `GITHUB_TOKEN` from the environment. Without it GitHub allows 60 requests an hour.
 
 ## Git credential helpers
 
