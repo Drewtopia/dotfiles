@@ -1,10 +1,5 @@
-{{- /* Debian/Ubuntu default .profile plus mise shims and the deno env loader. */ -}}
-if [ -n "$BASH_VERSION" ]; then
-    if [ -f "$HOME/.bashrc" ]; then
-        . "$HOME/.bashrc"
-    fi
-fi
-
+{{- /* Debian/Ubuntu default .profile plus mise shims and the deno env loader,
+       with .bashrc sourced last instead of first. */ -}}
 if [ -d "$HOME/bin" ]; then
     PATH="$HOME/bin:$PATH"
 fi
@@ -13,7 +8,7 @@ if [ -d "$HOME/.local/bin" ]; then
     PATH="$HOME/.local/bin:$PATH"
 fi
 
-# zsh never reads this file; bash and sh login shells get mise tools from the shims.
+# zsh never reads this file. Login shells get the shims; interactive bash then activates in .bashrc.
 {{- if .dev_computer }}
 if command -v mise >/dev/null 2>&1; then
     export MISE_DATA_DIR="{{ .directories.mise_dir }}"
@@ -21,3 +16,10 @@ if command -v mise >/dev/null 2>&1; then
 fi
 {{- end }}
 [ -f "${HOME}/.deno/env" ] && . "${HOME}/.deno/env"
+
+# Last, so .bashrc's `mise activate bash` puts real tool paths ahead of the shims.
+if [ -n "$BASH_VERSION" ]; then
+    if [ -f "$HOME/.bashrc" ]; then
+        . "$HOME/.bashrc"
+    fi
+fi
