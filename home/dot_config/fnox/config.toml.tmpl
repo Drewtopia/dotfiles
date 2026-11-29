@@ -24,6 +24,10 @@ enabled = true
 # `fnoxup` reaps them immediately; this is the passive backstop.
 idle_timeout = "30m"
 
+# No get_secret: an agent can run a command with secrets injected, never read a value.
+[mcp]
+tools = ["exec", "request_secret"]
+
 [providers.op]
 type = "1password"
 vault = "{{ .opVault }}"
