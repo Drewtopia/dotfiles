@@ -46,9 +46,6 @@ impeccable                = "pbakaus/impeccable"
 
 [plugins.personal]
 "superwhisper@superwhisper" = false
-# 1Password Environments MCP server + skill (beta). Needs the desktop app's
-# 1password-mcp, so it works on the Mac only; WSL can't reach it. Personal
-# Windows and WSL machines enable it too until #164 gates it on darwin.
 "1password@1password"       = true
 
 [plugins.dev_computer]
