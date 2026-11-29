@@ -1,12 +1,9 @@
 HashKnownHosts no
 
-# Untracked machine-local overrides; ssh ignores it when absent.
 Include config.override
 
-# Before `Host *`: ssh keeps the first value it reads for each option.
 Host github.com
   User git
-  # Port 22 is blocked by the corporate firewall.
   Hostname ssh.github.com
   Port 443
 
@@ -19,7 +16,6 @@ Host *
 
 {{- if .personal }}
 
-# Names resolve via Tailscale MagicDNS; unpublished usernames live in config.override.
 Host drew-pd
   HostName drew-pd
 
@@ -37,8 +33,6 @@ Host homeassistant
 
 {{- if eq .chezmoi.os "darwin" }}
 
-# One work laptop with two NICs: probe dock eth, then wifi. HostKeyAlias pins one
-# key across NICs; `User` lives in config.override to keep it out of this repo.
 Host work
   HostKeyAlias work
   RemoteCommand pwsh
@@ -48,7 +42,6 @@ Host work
 {{- end }}
 
 {{ if .work -}}
-# Azure DevOps doesn't support ed25519 yet
 Host ssh.dev.azure.com
   IdentityFile ~/.ssh/id_rsa
 
