@@ -4,6 +4,14 @@ case $- in
     *i*) ;;
       *) return;;
 esac
+{{- if .dev_computer }}
+
+# Interactive shells activate, so mise's [env] and cd hooks work; .profile adds only shims.
+if command -v mise >/dev/null 2>&1; then
+    export MISE_DATA_DIR="{{ .directories.mise_dir }}"
+    eval "$(mise activate bash)"
+fi
+{{- end }}
 
 [[ -f ~/.fzf.bash ]] && source ~/.fzf.bash
 [[ -f ~/.bash-preexec.sh ]] && source ~/.bash-preexec.sh

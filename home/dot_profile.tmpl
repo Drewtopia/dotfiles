@@ -1,10 +1,4 @@
 {{- /* Debian/Ubuntu default .profile plus mise shims and the deno env loader. */ -}}
-if [ -n "$BASH_VERSION" ]; then
-    if [ -f "$HOME/.bashrc" ]; then
-        . "$HOME/.bashrc"
-    fi
-fi
-
 if [ -d "$HOME/bin" ]; then
     PATH="$HOME/bin:$PATH"
 fi
@@ -21,3 +15,10 @@ if command -v mise >/dev/null 2>&1; then
 fi
 {{- end }}
 [ -f "${HOME}/.deno/env" ] && . "${HOME}/.deno/env"
+
+# Last, so .bashrc's `mise activate bash` puts real tool paths ahead of the shims.
+if [ -n "$BASH_VERSION" ]; then
+    if [ -f "$HOME/.bashrc" ]; then
+        . "$HOME/.bashrc"
+    fi
+fi
