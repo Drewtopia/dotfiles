@@ -26,6 +26,7 @@ skill_repos:
       - setup-ts-deep-modules
       - claude-handoff
       - chief-of-staff
+      - software-factory
   - repo: github/awesome-copilot
     skills:
       - conventional-commit
