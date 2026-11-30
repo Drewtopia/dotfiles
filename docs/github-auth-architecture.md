@@ -33,9 +33,9 @@ Both vaults hold every item below under the same name and field, so templates re
 
 | Variable | 1Password item | Used by |
 |---|---|---|
-| `GITHUB_TOKEN`, `MISE_GITHUB_TOKEN` | `GitHub PAT` / `token` | `gh`, mise, chezmoi's GitHub template functions |
-| `GEMINI_API_KEY` | `Gemini API Key` / `token` | Gemini tools |
-| `CONTEXT7_API_KEY` | `Context7 API Key` / `token` | context7 MCP server |
+| `GITHUB_TOKEN`, `MISE_GITHUB_TOKEN` | `GitHub PAT` / `credential` | `gh`, mise, chezmoi's GitHub template functions |
+| `GEMINI_API_KEY` | `Gemini API Key` / `credential` | Gemini tools |
+| `CONTEXT7_API_KEY` | `Context7 API Key` / `credential` | context7 MCP server |
 
 - A first apply without `op` on PATH renders the file empty. The next apply fills it. Once the file exists, a missing `op` fails the apply instead of blanking it.
 - `GITHUB_TOKEN` outranks the `gh` keyring, so `gh auth login` does nothing where the file is sourced.
