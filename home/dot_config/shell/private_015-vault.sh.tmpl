@@ -1,6 +1,4 @@
 # Rendered from 1Password at apply time, so shell startup needs no op session.
-# API Credential items share names across vaults and keep the value in `credential`;
-# op-token-vault picks the vault.
 {{/* First apply without op renders nothing; once rendered, a missing op fails
      the apply rather than blanking working secrets. */ -}}
 {{ $hasOp := lookPath "op" -}}
