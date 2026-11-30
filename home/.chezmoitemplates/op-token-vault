@@ -1,0 +1,3 @@
+{{- /* The vault API tokens come from: Dev on personal machines (ADR-0004), else the
+       machine class's vault. Keys and Identity keep reading .opVault. */ -}}
+{{- if .personal }}Dev{{ else }}{{ .opVault }}{{ end -}}

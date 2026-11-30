@@ -28,7 +28,7 @@ chmod +x "$tmp/bin/op"
 tokens='GitHub PAT|Gemini API Key|Context7 API Key'
 
 # class, then the vault for keys and the vault for tokens; "-" means no op call at all.
-classes='personal Private Private
+classes='personal Private Dev
 work Employee Employee
 ephemeral - -'
 
