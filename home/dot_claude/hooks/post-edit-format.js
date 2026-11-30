@@ -4,7 +4,7 @@
 // from the config at the file's git root and run only from that repo's node_modules,
 // so a repo's own versions and plugins apply and a repo without a config is untouched.
 // Only a linter error on a line changed since HEAD blocks: exit 2 feeds it to Claude.
-// TypeScript files are also typechecked with the repo's tsc; any type error blocks.
+// TypeScript edits in moon workspaces also run the closest project’s typecheck.
 // Shell files go to shellcheck on PATH (warnings and errors), with or without a repo.
 
 const fs = require('node:fs');
@@ -22,6 +22,7 @@ const JS_EXT = new Set(['js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs', 'mts', 'cts']);
 const PRETTIER_EXT = new Set([...JS_EXT, 'json', 'md', 'yaml', 'yml', 'css', 'scss', 'html']);
 const BIOME_EXT = new Set([...JS_EXT, 'json', 'jsonc', 'css']);
 
+const TS_EXT = new Set(['ts', 'tsx', 'mts', 'cts']);
 const SHELL_EXT = new Set(['sh', 'bash']);
 
 const OXFMT_CONFIGS = ['.oxfmtrc.json', '.oxfmtrc.jsonc'];
@@ -47,13 +48,6 @@ const fsRepo = {
             return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
         } catch {
             return {};
-        }
-    },
-    readText: p => {
-        try {
-            return fs.readFileSync(p, 'utf8');
-        } catch {
-            return '';
         }
     },
 };
@@ -106,35 +100,7 @@ function lintersFor(file, root, repo = fsRepo) {
             ? [{ bin: oxlint, args: ['--format', 'unix', '--no-error-on-unmatched-pattern', file], parse: parseUnix }]
             : []),
         ...(eslint ? [{ bin: eslint, args: ['--format', 'json', file], parse: parseEslintJson }] : []),
-        ...typecheckFor(file, root, repo),
     ];
-}
-
-const TS_EXT = new Set(['ts', 'tsx', 'mts', 'cts']);
-
-/** The repo's tsc over the edited file's nearest tsconfig.json; every error counts, since an edit breaks callers. */
-function typecheckFor(file, root, repo) {
-    const tsc = TS_EXT.has(extOf(file)) && repoTool(root, 'tsc', [], repo, true);
-    if (!tsc) return [];
-    let dir = path.dirname(file);
-    while (!repo.exists(path.join(dir, 'tsconfig.json'))) {
-        if (dir === root || !dir.startsWith(root)) return [];
-        dir = path.dirname(dir);
-    }
-    const config = path.join(dir, 'tsconfig.json');
-    // References resolve to their built output, so build them first, as the repo's own build does.
-    const args = /"references"\s*:/.test(repo.readText(config))
-        ? ['-b', config, '--pretty', 'false']
-        : ['--noEmit', '--pretty', 'false', '-p', config];
-    return [{ bin: tsc, args, parse: parseTsc, everyLine: true }];
-}
-
-/** Errors as { line, text } from tsc `--pretty false`: `file(line,col): error TSnnnn: msg`. */
-function parseTsc(out) {
-    return out.split('\n').flatMap(text => {
-        const m = text.match(/^.+?\((\d+),\d+\): error TS\d+/);
-        return m ? [{ line: Number(m[1]), text }] : [];
-    });
 }
 
 /** Errors as { line, text } from oxlint `--format unix`; warnings are dropped. */
@@ -186,6 +152,25 @@ function extractFilePath(input) {
 const spawnTool = (cmd, args, cwd) =>
     spawnSync(cmd, args, { cwd: cwd || undefined, encoding: 'utf8', timeout: TIMEOUT_MS });
 
+function moonTypecheck(file, root, repo, spawn) {
+    if (!root || !TS_EXT.has(extOf(file)) || !repo.exists(path.join(root, '.moon', 'workspace.yml'))) return '';
+
+    let res;
+    try {
+        // Setup and sync are separate from an edit check. Keep the task and its declared dependencies.
+        res = spawn('mise', ['exec', '--', 'moon', 'run', '~:typecheck', '--no-actions'], path.dirname(file));
+    } catch (err) {
+        return `Typecheck incomplete: ${err.message}`;
+    }
+    if (res.error) return `Typecheck incomplete: ${res.error.message}`;
+    if (res.signal) return `Typecheck incomplete: moon stopped with ${res.signal}`;
+    if (res.status === 0) return '';
+
+    const output = [res.stdout, res.stderr].filter(Boolean).join('\n').trim();
+    const heading = /\bTS\d+:/.test(output) ? 'Type errors' : 'Typecheck incomplete';
+    return `${heading} (moon exited ${res.status}):\n${output}`;
+}
+
 function run(input, deps = {}) {
     const repo = { ...fsRepo, ...deps };
     const spawn = deps.spawn || spawnTool;
@@ -217,18 +202,19 @@ function run(input, deps = {}) {
             errors.push(raw);
             continue;
         }
-        if (l.everyLine) {
-            errors.push(...found.map(e => e.text));
-            continue;
-        }
         if (changed === undefined) changed = root ? changedLines(file, root, deps.git || git) : null;
         errors.push(...found.filter(e => !changed || changed.has(e.line)).map(e => e.text));
     }
-    if (errors.length === 0) return { exitCode: 0 };
+    const typecheck = moonTypecheck(file, root, repo, spawn);
+    if (errors.length === 0 && !typecheck) return { exitCode: 0 };
     const lines = errors.join('\n').split('\n');
     const shown = lines.slice(0, MAX_LINES).join('\n');
     const more = lines.length > MAX_LINES ? `\n… ${lines.length - MAX_LINES} more lines` : '';
-    return { exitCode: 2, stderr: `Lint or type errors after editing ${file}:\n${shown}${more}` };
+    const lint = errors.length ? `Lint errors in ${file}:\n${shown}${more}` : '';
+    const types = typecheck.split('\n');
+    const typeOutput = types.slice(0, MAX_LINES).join('\n');
+    const typeMore = types.length > MAX_LINES ? `\n… ${types.length - MAX_LINES} more lines` : '';
+    return { exitCode: 2, stderr: [lint, typeOutput + typeMore].filter(Boolean).join('\n') };
 }
 
 async function main() {
@@ -243,7 +229,7 @@ async function main() {
         }
     }
     if (res.stderr) process.stderr.write(res.stderr + '\n');
-    process.exit(res.exitCode);
+    process.exitCode = res.exitCode;
 }
 
 if (require.main === module) main();

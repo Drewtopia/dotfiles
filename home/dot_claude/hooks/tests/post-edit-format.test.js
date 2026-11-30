@@ -1,6 +1,10 @@
 'use strict';
 
 const test = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync, spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const fmt = require('../post-edit-format.js');
 
@@ -8,7 +12,6 @@ const fmt = require('../post-edit-format.js');
 const repo = (files, pkg = {}) => ({
     exists: p => files.includes(p.replace(/^\/r\//, '')),
     readPackage: () => pkg,
-    readText: () => '',
 });
 const bin = tool => `node_modules/.bin/${tool}`;
 const bins = list => list.map(t => t.bin.replace(/^\/r\//, ''));
@@ -175,37 +178,42 @@ test('output it cannot parse is reported whole rather than hidden', () => {
     assert.match(res.stderr, /panicked/);
 });
 
-test('a TypeScript file is typechecked against its nearest tsconfig with the repo tsc', () => {
-    const files = ['tsconfig.json', 'apps/x/tsconfig.json', bin('tsc')];
-    const tsc = (file, r) => fmt.lintersFor(file, '/r', r).filter(l => l.bin.endsWith('tsc'));
-    assert.deepEqual(tsc('/r/apps/x/src/a.ts', repo(files))[0].args, [
-        '--noEmit',
-        '--pretty',
-        'false',
-        '-p',
-        '/r/apps/x/tsconfig.json',
-    ]);
-    assert.deepEqual(tsc('/r/a.js', repo(files)), []);
-    assert.deepEqual(tsc('/r/a.ts', repo([bin('tsc')])), []);
-});
+test('an edit surfaces the moon project’s real TypeScript diagnostics and reports a crashed check', t => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'post-edit-typecheck-'));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
 
-test('a tsconfig with project references is built, so referenced types are current', () => {
-    const r = { ...repo(['apps/x/tsconfig.json', bin('tsc')]), readText: () => '{ "references": [{ "path": "../p" }] }' };
-    const [t] = fmt.lintersFor('/r/apps/x/a.ts', '/r', r).filter(l => l.bin.endsWith('tsc'));
-    assert.deepEqual(t.args, ['-b', '/r/apps/x/tsconfig.json', '--pretty', 'false']);
-});
+    execFileSync('git', ['init', '-q', root]);
+    fs.mkdirSync(path.join(root, '.moon'));
+    fs.writeFileSync(path.join(root, '.moon', 'workspace.yml'), 'projects:\n  app: app\n');
+    fs.mkdirSync(path.join(root, 'app', 'src'), { recursive: true });
+    const task = path.join(root, 'app', 'moon.yml');
+    fs.writeFileSync(task, 'tasks:\n  typecheck:\n    command: tsc --noEmit --pretty false\n');
 
-test('a type error anywhere in the project blocks, even off the changed lines', () => {
-    const deps = {
-        ...repo(['tsconfig.json', bin('tsc')]),
-        repoRoot: () => '/r',
-        git: () => '',
-        spawn: cmd =>
-            cmd.endsWith('tsc')
-                ? { status: 1, stdout: "b.ts(9,3): error TS2322: Type 'string' is not assignable to type 'number'.\n" }
-                : { status: 0 },
+    // The nested config excludes the edited file. The project task checks it.
+    fs.writeFileSync(path.join(root, 'app', 'tsconfig.json'), '{"include":["src/*.ts"]}');
+    fs.writeFileSync(path.join(root, 'app', 'src', 'tsconfig.json'), '{"files":["other.ts"]}');
+    fs.writeFileSync(path.join(root, 'app', 'src', 'other.ts'), 'export {};\n');
+    const file = path.join(root, 'app', 'src', 'index.ts');
+    const edit = source => {
+        fs.writeFileSync(file, source);
+        return spawnSync(process.execPath, [require.resolve('../post-edit-format.js')], {
+            input: JSON.stringify({ cwd: root, tool_name: 'Edit', tool_input: { file_path: file } }),
+            encoding: 'utf8',
+        });
     };
-    const res = fmt.run({ tool_input: { file_path: '/r/a.ts' } }, deps);
-    assert.equal(res.exitCode, 2);
-    assert.match(res.stderr, /b\.ts\(9,3\): error TS2322/);
+
+    const bad = edit('export const count: number = "wrong";\n');
+    assert.equal(bad.status, 2, bad.stderr);
+    assert.match(bad.stderr, /index\.ts.*TS2322/);
+
+    const clean = edit('export const count: number = 1;\n');
+    assert.equal(clean.status, 0, clean.stderr);
+    assert.equal(clean.stderr, '');
+
+    fs.writeFileSync(task, 'tasks:\n  typecheck:\n    command: node crash.cjs\n');
+    fs.writeFileSync(path.join(root, 'app', 'crash.cjs'), 'console.error("type checker crashed"); process.exit(99);\n');
+    const crash = edit('export const count: number = 2;\n');
+    assert.equal(crash.status, 2, crash.stderr);
+    assert.match(crash.stderr, /Typecheck incomplete/);
+    assert.match(crash.stderr, /type checker crashed/);
 });
