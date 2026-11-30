@@ -12,14 +12,15 @@ no_auto_install: true
 
 commit-msg:
   commands:
-    # A commit whose origin is on Azure DevOps gets cchk-azure.toml (the work author), when
-    # the machine has one; every other gets cchk.toml. pre-push picks by the push URL with the
-    # same host match: keep the two lines in step.
+    # A repo with any remote on Azure DevOps gets cchk-azure.toml (the work author), when the
+    # machine has one; every other gets cchk.toml. This is the rule git's azure-signing.inc
+    # includeIf uses to set the work identity, so the check and the identity agree. pre-push
+    # repeats the line: keep the two in step.
     personal-policy:
       tags: [personal]
       run: |
         cchk="$HOME/.config/commit-check/cchk.toml"
-        [ -f "${cchk%.toml}-azure.toml" ] && git remote get-url origin 2>/dev/null | grep -qE '(//|@)([^/@]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
+        [ -f "${cchk%.toml}-azure.toml" ] && git remote -v | grep -qiE '(//|@)([^/@]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
         commit-check --message --author-email --no-banner --config "$cchk" {1}
 
 pre-commit:
@@ -53,7 +54,7 @@ pre-push:
       use_stdin: true
       run: |
         cchk="$HOME/.config/commit-check/cchk.toml"
-        [ -f "${cchk%.toml}-azure.toml" ] && printf '%s\n' {2} | grep -qE '(//|@)([^/@]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
+        [ -f "${cchk%.toml}-azure.toml" ] && git remote -v | grep -qiE '(//|@)([^/@]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
         while read -r _ sha rref _; do
           case "$rref" in
             refs/heads/main|refs/heads/master|refs/heads/develop)

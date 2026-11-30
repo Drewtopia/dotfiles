@@ -1,7 +1,9 @@
-{{- if and .work .email -}}
+{{- if and .work .is_wsl .email -}}
 # The personal policy for Azure DevOps repos: cchk.toml with the work author's domain, so
 # a clone the azure-signing.inc includeIf missed cannot commit as the personal identity.
-# lefthook-personal picks this file when a remote is on Azure DevOps.
+# lefthook-personal picks this file when any remote is on Azure DevOps, the same rule
+# git uses to set the work identity. If cchk.toml fails to load, commit-check warns and
+# checks only the author.
 inherit_from = "cchk.toml"
 
 [commit]
