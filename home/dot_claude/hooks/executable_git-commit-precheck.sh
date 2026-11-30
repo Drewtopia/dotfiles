@@ -126,7 +126,10 @@ if [[ "$IS_GH" -eq 1 && -n "$LEAKS" ]]; then
     GH_REPO=$(unquote_path "$GH_REPO")
     [[ -z "$GH_REPO" ]] && GH_REPO=$(printf '%s' "$COMMAND" \
         | grep -oE 'github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(pull|issues)/[0-9]+' | tail -1 | cut -d/ -f2,3)
-    if [[ "$(repo_visibility "$GH_REPO")" != PRIVATE ]] && LEAK_CONFIG=$(leak_config); then
+    # The text itself can quote a repo, so skip only when the named repo and origin are both private.
+    GH_PRIVATE=0
+    [[ "$(repo_visibility)" == PRIVATE ]] && { [[ -z "$GH_REPO" ]] || [[ "$(repo_visibility "$GH_REPO")" == PRIVATE ]]; } && GH_PRIVATE=1
+    if [[ "$GH_PRIVATE" -eq 0 ]] && LEAK_CONFIG=$(leak_config); then
     LEAKED=0
     printf '%s\n' "$COMMAND" | "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
     if [[ -n "$MSG_FILE" ]]; then

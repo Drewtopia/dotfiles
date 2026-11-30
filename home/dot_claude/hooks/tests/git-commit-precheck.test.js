@@ -273,3 +273,8 @@ test('a PR named by URL is checked against the repo in the URL', () => {
     const r = precheck({ content: 'clean', command: () => `gh pr edit https://github.com/other/thing/pull/5 --body "x"` });
     assert.match(r.ghCalls, /repo view other\/thing/);
 });
+
+test('public origin: a private repo URL quoted in the text does not switch the scan off', () => {
+    const r = precheck({ content: 'clean', command: ghBody(`${sample.privateIp10} see https://github.com/someone/pub/pull/1`, 'gh pr edit 3 --body-file body.md') });
+    assert.equal(r.code, 2, r.stderr);
+});
