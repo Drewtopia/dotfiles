@@ -185,7 +185,20 @@
 	helper = {{ .chezmoi.homeDir }}/.git-azdo-helper.sh
 [includeIf "hasconfig:remote.*.url:https://dev.azure.com/**"]
 	path = ~/.config/git/azure-signing.inc
-[includeIf "hasconfig:remote.*.url:git@ssh.dev.azure.com:**"]
+# After a colon, ** does not cross /, so the SSH forms spell out the path segments.
+[includeIf "hasconfig:remote.*.url:git@ssh.dev.azure.com:*/**"]
+	path = ~/.config/git/azure-signing.inc
+# Azure's own copy-paste URL carries the org as a user, and older orgs use visualstudio.com;
+# lefthook-personal's Azure host match covers the same forms.
+[includeIf "hasconfig:remote.*.url:https://*@dev.azure.com/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:https://*.visualstudio.com/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:*@vs-ssh.visualstudio.com:*/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:ssh://*@ssh.dev.azure.com/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:ssh://*@vs-ssh.visualstudio.com/**"]
 	path = ~/.config/git/azure-signing.inc
 # GCM's account binding for the Azure org names the employer, so it lives in an encrypted file.
 [include]
