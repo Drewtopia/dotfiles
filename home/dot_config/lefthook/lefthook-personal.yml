@@ -50,7 +50,7 @@ pre-push:
         # The author must suit the push URL git passes the hook: the work domain on Azure
         # DevOps (cchk-azure.toml, when the machine has one), the personal domain elsewhere.
         cchk="$HOME/.config/commit-check/cchk.toml"
-        [ -f "${cchk%.toml}-azure.toml" ] && printf '%s\n' {2} | grep -qiE '(//|@)([^/@]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
+        [ -f "${cchk%.toml}-azure.toml" ] && printf '%s\n' {2} | grep -qiE '^([a-z+]+://)?([^/@]*@)?([^/@:]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
         while read -r _ sha rref _; do
           case "$rref" in
             refs/heads/main|refs/heads/master|refs/heads/develop)
