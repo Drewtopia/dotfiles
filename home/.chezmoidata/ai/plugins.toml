@@ -53,6 +53,8 @@ impeccable                = "pbakaus/impeccable"
 # mattpocock-skills covers these; several plugins on one trigger worsen skill selection.
 "code-review@claude-plugins-official"     = false
 "feature-dev@claude-plugins-official"     = false
+# Off for a different reason: TypeScript 7 ships no tsserver for typescript-language-server, and
+# its own `tsc --lsp` does not push diagnostics. post-edit-format.js typechecks each edit instead.
 "typescript-lsp@claude-plugins-official"  = false
 # Unused: commits ship through `wt step ship`.
 "commit-commands@claude-plugins-official" = false

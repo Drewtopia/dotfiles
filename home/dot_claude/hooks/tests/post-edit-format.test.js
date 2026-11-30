@@ -8,6 +8,7 @@ const fmt = require('../post-edit-format.js');
 const repo = (files, pkg = {}) => ({
     exists: p => files.includes(p.replace(/^\/r\//, '')),
     readPackage: () => pkg,
+    readText: () => '',
 });
 const bin = tool => `node_modules/.bin/${tool}`;
 const bins = list => list.map(t => t.bin.replace(/^\/r\//, ''));
@@ -172,4 +173,39 @@ test('output it cannot parse is reported whole rather than hidden', () => {
     const res = lint(changedRepo({ oxlint: 'thread panicked at config.rs' }));
     assert.equal(res.exitCode, 2);
     assert.match(res.stderr, /panicked/);
+});
+
+test('a TypeScript file is typechecked against its nearest tsconfig with the repo tsc', () => {
+    const files = ['tsconfig.json', 'apps/x/tsconfig.json', bin('tsc')];
+    const tsc = (file, r) => fmt.lintersFor(file, '/r', r).filter(l => l.bin.endsWith('tsc'));
+    assert.deepEqual(tsc('/r/apps/x/src/a.ts', repo(files))[0].args, [
+        '--noEmit',
+        '--pretty',
+        'false',
+        '-p',
+        '/r/apps/x/tsconfig.json',
+    ]);
+    assert.deepEqual(tsc('/r/a.js', repo(files)), []);
+    assert.deepEqual(tsc('/r/a.ts', repo([bin('tsc')])), []);
+});
+
+test('a tsconfig with project references is built, so referenced types are current', () => {
+    const r = { ...repo(['apps/x/tsconfig.json', bin('tsc')]), readText: () => '{ "references": [{ "path": "../p" }] }' };
+    const [t] = fmt.lintersFor('/r/apps/x/a.ts', '/r', r).filter(l => l.bin.endsWith('tsc'));
+    assert.deepEqual(t.args, ['-b', '/r/apps/x/tsconfig.json', '--pretty', 'false']);
+});
+
+test('a type error anywhere in the project blocks, even off the changed lines', () => {
+    const deps = {
+        ...repo(['tsconfig.json', bin('tsc')]),
+        repoRoot: () => '/r',
+        git: () => '',
+        spawn: cmd =>
+            cmd.endsWith('tsc')
+                ? { status: 1, stdout: "b.ts(9,3): error TS2322: Type 'string' is not assignable to type 'number'.\n" }
+                : { status: 0 },
+    };
+    const res = fmt.run({ tool_input: { file_path: '/r/a.ts' } }, deps);
+    assert.equal(res.exitCode, 2);
+    assert.match(res.stderr, /b\.ts\(9,3\): error TS2322/);
 });
