@@ -196,6 +196,10 @@
 	path = ~/.config/git/azure-signing.inc
 [includeIf "hasconfig:remote.*.url:*@vs-ssh.visualstudio.com:*/**"]
 	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:ssh://*@ssh.dev.azure.com/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:ssh://*@vs-ssh.visualstudio.com/**"]
+	path = ~/.config/git/azure-signing.inc
 # GCM's account binding for the Azure org names the employer, so it lives in an encrypted file.
 [include]
 	path = ~/.config/git/azrepos.inc

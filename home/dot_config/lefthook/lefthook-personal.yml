@@ -12,16 +12,10 @@ no_auto_install: true
 
 commit-msg:
   commands:
-    # A repo with any remote on Azure DevOps gets cchk-azure.toml (the work author), when the
-    # machine has one; every other gets cchk.toml. This is the rule git's azure-signing.inc
-    # includeIf uses to set the work identity, so the check and the identity agree. pre-push
-    # repeats the line: keep the two in step.
+    # The author is checked at push, against where the commits go; a commit has no destination.
     personal-policy:
       tags: [personal]
-      run: |
-        cchk="$HOME/.config/commit-check/cchk.toml"
-        [ -f "${cchk%.toml}-azure.toml" ] && git remote -v | grep -qiE '(//|@)([^/@]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
-        commit-check --message --author-email --no-banner --config "$cchk" {1}
+      run: commit-check --message --no-banner --config "$HOME/.config/commit-check/cchk.toml" {1}
 
 pre-commit:
   commands:
@@ -53,8 +47,10 @@ pre-push:
       tags: [personal]
       use_stdin: true
       run: |
+        # The author must suit the push URL git passes the hook: the work domain on Azure
+        # DevOps (cchk-azure.toml, when the machine has one), the personal domain elsewhere.
         cchk="$HOME/.config/commit-check/cchk.toml"
-        [ -f "${cchk%.toml}-azure.toml" ] && git remote -v | grep -qiE '(//|@)([^/@]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
+        [ -f "${cchk%.toml}-azure.toml" ] && printf '%s\n' {2} | grep -qiE '(//|@)([^/@]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
         while read -r _ sha rref _; do
           case "$rref" in
             refs/heads/main|refs/heads/master|refs/heads/develop)
