@@ -14,13 +14,10 @@ COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
 
 GIT_COMMIT='(^|[^a-zA-Z])git([[:space:]]+-[cC][[:space:]]+[^[:space:]]+)*[[:space:]]+commit([[:space:]]|$)'
 GH_TEXT='(^|[^a-zA-Z])gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment|review)([[:space:]]|$)'
-if printf '%s' "$COMMAND" | grep -qE "$GIT_COMMIT"; then
-    MODE=commit
-elif printf '%s' "$COMMAND" | grep -qE "$GH_TEXT"; then
-    MODE=gh
-else
-    exit 0
-fi
+IS_COMMIT=0 IS_GH=0
+printf '%s' "$COMMAND" | grep -qE "$GIT_COMMIT" && IS_COMMIT=1
+printf '%s' "$COMMAND" | grep -qE "$GH_TEXT" && IS_GH=1
+[[ "$IS_COMMIT" -eq 0 && "$IS_GH" -eq 0 ]] && exit 0
 
 # A path as the command wrote it: one layer of quotes off, a leading `~` expanded. No eval:
 # the command text is untrusted.
@@ -122,13 +119,14 @@ leak_config() {
 
 LEAKS=$(command -v betterleaks || command -v gitleaks || true)
 
-if [[ "$MODE" == gh ]]; then
-    [[ -n "$LEAKS" ]] || exit 0
+# gh text first: a command can commit and then open a PR.
+if [[ "$IS_GH" -eq 1 && -n "$LEAKS" ]]; then
     GH_REPO=$(printf '%s' "$COMMAND" | grep -oE '(^|[[:space:]])(-R|--repo)(=|[[:space:]]+)[^[:space:];&|]+' \
         | tail -1 | sed -E 's/^[[:space:]]*(-R|--repo)=?[[:space:]]*//')
     GH_REPO=$(unquote_path "$GH_REPO")
-    [[ "$(repo_visibility "$GH_REPO")" == PRIVATE ]] && exit 0
-    LEAK_CONFIG=$(leak_config) || exit 0
+    [[ -z "$GH_REPO" ]] && GH_REPO=$(printf '%s' "$COMMAND" \
+        | grep -oE 'github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(pull|issues)/[0-9]+' | tail -1 | cut -d/ -f2,3)
+    if [[ "$(repo_visibility "$GH_REPO")" != PRIVATE ]] && LEAK_CONFIG=$(leak_config); then
     LEAKED=0
     printf '%s\n' "$COMMAND" | "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
     if [[ -n "$MSG_FILE" ]]; then
@@ -142,8 +140,9 @@ if [[ "$MODE" == gh ]]; then
         echo "Rewrite it without them and retry." >&2
         exit 2
     fi
-    exit 0
+    fi
 fi
+[[ "$IS_COMMIT" -eq 1 ]] || exit 0
 
 REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$REPO_ROOT" || exit 0

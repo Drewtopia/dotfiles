@@ -263,3 +263,13 @@ test('gh -R names the repo whose visibility is checked', () => {
     const r = precheck({ content: 'clean', command: () => `gh issue edit 3 --repo other/thing --body "x"` });
     assert.match(r.ghCalls, /repo view other\/thing/);
 });
+
+test('public repo: gh text chained after a commit is still scanned', () => {
+    const r = precheck({ content: 'clean', command: ghBody(sample.privateIp10, 'git commit -m "chore: x" && gh pr create --title t --body-file body.md') });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('a PR named by URL is checked against the repo in the URL', () => {
+    const r = precheck({ content: 'clean', command: () => `gh pr edit https://github.com/other/thing/pull/5 --body "x"` });
+    assert.match(r.ghCalls, /repo view other\/thing/);
+});
