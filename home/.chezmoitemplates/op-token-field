@@ -1,0 +1,3 @@
+{{- /* The field API tokens are read from: Dev items use the API Credential default,
+       `credential`; the work vault's items keep their custom `token` field. */ -}}
+{{- if .personal }}credential{{ else }}token{{ end -}}

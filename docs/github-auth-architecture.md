@@ -29,13 +29,13 @@ Both vaults hold every item below under the same name and field, so templates re
 
 ## Tokens in the shell
 
-`home/dot_config/shell/private_015-vault.sh.tmpl` renders `~/.config/shell/015-vault.sh` (mode 0600) at apply time, so shell startup needs no `op` session. Non-ephemeral machines export:
+`home/dot_config/shell/private_015-vault.sh.tmpl` renders `~/.config/shell/015-vault.sh` (mode 0600) at apply time, so shell startup needs no `op` session. Non-ephemeral machines export the following. Personal machines read the `Dev` vault's `credential` field; work machines read the work vault's custom `token` field.
 
 | Variable | 1Password item | Used by |
 |---|---|---|
-| `GITHUB_TOKEN`, `MISE_GITHUB_TOKEN` | `GitHub PAT` / `token` | `gh`, mise, chezmoi's GitHub template functions |
-| `GEMINI_API_KEY` | `Gemini API Key` / `token` | Gemini tools |
-| `CONTEXT7_API_KEY` | `Context7 API Key` / `token` | context7 MCP server |
+| `GITHUB_TOKEN`, `MISE_GITHUB_TOKEN` | `GitHub PAT` / `credential` | `gh`, mise, chezmoi's GitHub template functions |
+| `GEMINI_API_KEY` | `Gemini API Key` / `credential` | Gemini tools |
+| `CONTEXT7_API_KEY` | `Context7 API Key` / `credential` | context7 MCP server |
 
 - A first apply without `op` on PATH renders the file empty. The next apply fills it. Once the file exists, a missing `op` fails the apply instead of blanking it.
 - `GITHUB_TOKEN` outranks the `gh` keyring, so `gh auth login` does nothing where the file is sourced.

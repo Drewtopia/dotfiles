@@ -27,13 +27,13 @@ chmod +x "$tmp/bin/op"
 
 tokens='GitHub PAT|Gemini API Key|Context7 API Key'
 
-# class, then the vault for keys and the vault for tokens; "-" means no op call at all.
-classes='personal Private Dev
-work Employee Employee
-ephemeral - -'
+# class, the vault for keys, the vault for tokens and the tokens' field; "-" means no op call at all.
+classes='personal Private Dev credential
+work Employee Employee token
+ephemeral - - -'
 
 fails=0
-while read -r class key_vault token_vault; do
+while read -r class key_vault token_vault token_field; do
   total=0
   opvault=$key_vault
   [ "$opvault" = - ] && opvault=""
@@ -59,14 +59,19 @@ while read -r class key_vault token_vault; do
         continue
       fi
       grep -q 'op://' "$OP_STUB_LOG" && total=$((total + 1))
-      while IFS=/ read -r vault item; do
+      while IFS=/ read -r vault item field; do
         want=$key_vault
-        printf '%s\n' "$item" | grep -qxE "$tokens" && want=$token_vault
+        is_token=false
+        printf '%s\n' "$item" | grep -qxE "$tokens" && want=$token_vault is_token=true
         if [ "$vault" != "$want" ]; then
           echo "FAIL - $name ($class, is_wsl=$wsl): $item read from $vault, want $want"
           fails=$((fails + 1))
         fi
-      done < <(grep -oE 'op://[^/]+/[^/]+' "$OP_STUB_LOG" | sed 's#^op://##')
+        if $is_token && [ "${field%%\?*}" != "$token_field" ]; then
+          echo "FAIL - $name ($class, is_wsl=$wsl): $item field $field, want $token_field"
+          fails=$((fails + 1))
+        fi
+      done < <(grep -oE "op://[^/]+/[^/]+/[^' ]+" "$OP_STUB_LOG" | sed 's#^op://##')
     done < <(grep -rlE --null '\{\{[^}]*\bonepassword[A-Za-z]*' "$repo/home" --include='*.tmpl')
   done
   # A template that stopped reading 1Password would pass the vault check, so count the readers.
