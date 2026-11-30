@@ -227,3 +227,54 @@ test("public repo: a -F message file named relative to -C is scanned", () => {
     });
     assert.equal(r.code, 2, r.stderr);
 });
+
+// PR and issue text on a public repo is published the moment gh sends it.
+const ghBody = (body, cmd) => repo => {
+    fs.writeFileSync(path.join(repo, 'body.md'), `${body}\n`);
+    return `cd "${repo}" && ${cmd}`;
+};
+
+test('public repo: a private IP in a gh pr create --body-file is blocked', () => {
+    const r = precheck({ content: 'clean', command: ghBody(sample.privateIp10, 'gh pr create --title t --body-file body.md') });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('public repo: an inline gh issue comment body is scanned', () => {
+    const r = precheck({ content: 'clean', command: () => `gh issue comment 5 -R someone/pub --body "${sample.employer}"` });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('public repo: a link into the private hub repo in gh pr edit text is blocked', () => {
+    const r = precheck({ content: 'clean', command: () => `gh pr edit 7 -R someone/pub --body "see ${'Drewtopia'}/hub#12"` });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('public repo: clean gh pr text passes', () => {
+    const r = precheck({ content: 'clean', command: ghBody('Turns the plugin off on Windows.', 'gh pr create --title t -F body.md') });
+    assert.equal(r.code, 0, r.stderr);
+});
+
+test('private repo: gh pr text is not scanned', () => {
+    const r = precheck({ content: 'clean', visibility: 'PRIVATE', command: ghBody(sample.privateIp10, 'gh pr create --title t --body-file body.md') });
+    assert.equal(r.code, 0, r.stderr);
+});
+
+test('gh -R names the repo whose visibility is checked', () => {
+    const r = precheck({ content: 'clean', command: () => `gh issue edit 3 --repo other/thing --body "x"` });
+    assert.match(r.ghCalls, /repo view other\/thing/);
+});
+
+test('public repo: gh text chained after a commit is still scanned', () => {
+    const r = precheck({ content: 'clean', command: ghBody(sample.privateIp10, 'git commit -m "chore: x" && gh pr create --title t --body-file body.md') });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('a PR named by URL is checked against the repo in the URL', () => {
+    const r = precheck({ content: 'clean', command: () => `gh pr edit https://github.com/other/thing/pull/5 --body "x"` });
+    assert.match(r.ghCalls, /repo view other\/thing/);
+});
+
+test('public origin: a private repo URL quoted in the text does not switch the scan off', () => {
+    const r = precheck({ content: 'clean', command: ghBody(`${sample.privateIp10} see https://github.com/someone/pub/pull/1`, 'gh pr edit 3 --body-file body.md') });
+    assert.equal(r.code, 2, r.stderr);
+});

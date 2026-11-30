@@ -36,6 +36,14 @@ keywords = ["#"]
     [[rules.allowlists]]
     paths = ['''.''']
 
+[[rules]]
+id = "private-repo-ref"
+description = "A link to an issue or PR in Drew's private hub repo"
+regex = '''(?i)\bDrewtopia/hub(?:#\d+|/(?:issues|pull)/\d+)'''
+keywords = ["drewtopia/hub"]
+    [[rules.allowlists]]
+    paths = ['''.''']
+
 # Naming a range by its base address (10.0.0.0/8) describes it without revealing a host.
 [[allowlists]]
 targetRules = ["private-ip", "cgnat-ip"]
