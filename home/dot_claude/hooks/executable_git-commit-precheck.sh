@@ -3,7 +3,8 @@
 # lefthook pre-commit (if configured) and a betterleaks scan (gitleaks when betterleaks is
 # absent) on staged files.
 # In a public GitHub repo it also runs public-leaks.toml over the staged files and
-# the commit message, for private IPs, tailnet hosts, work names and foreign issue refs.
+# the commit message, for private IPs, tailnet hosts, work names and foreign issue refs,
+# and over the text of `gh pr`/`gh issue` create, edit, comment and review.
 
 set -uo pipefail
 
@@ -12,7 +13,12 @@ COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
 [[ -z "$COMMAND" ]] && exit 0
 
 GIT_COMMIT='(^|[^a-zA-Z])git([[:space:]]+-[cC][[:space:]]+[^[:space:]]+)*[[:space:]]+commit([[:space:]]|$)'
-if ! printf '%s' "$COMMAND" | grep -qE "$GIT_COMMIT"; then
+GH_TEXT='(^|[^a-zA-Z])gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment|review)([[:space:]]|$)'
+if printf '%s' "$COMMAND" | grep -qE "$GIT_COMMIT"; then
+    MODE=commit
+elif printf '%s' "$COMMAND" | grep -qE "$GH_TEXT"; then
+    MODE=gh
+else
     exit 0
 fi
 
@@ -43,20 +49,14 @@ done < <(printf '%s' "$COMMAND" | grep -oE "$GIT_COMMIT" | tail -1 \
 # `git commit -F <file>` / `--file <file>` takes its message from a file, resolved here
 # against the commit's directory; `-F -` reads the command's own stdin, already in its text.
 MSG_FILE=$(printf '%s' "$COMMAND" \
-    | grep -oE '(^|[[:space:]])(-[a-zA-Z]*F|--file)(=|[[:space:]]*)[^[:space:];&|]+' \
-    | tail -1 | sed -E 's/^[[:space:]]*(-[a-zA-Z]*F|--file)=?[[:space:]]*//')
+    | grep -oE '(^|[[:space:]])(-[a-zA-Z]*F|--file|--body-file)(=|[[:space:]]*)[^[:space:];&|]+' \
+    | tail -1 | sed -E 's/^[[:space:]]*(-[a-zA-Z]*F|--file|--body-file)=?[[:space:]]*//')
 MSG_FILE=$(unquote_path "$MSG_FILE")
 if [[ -n "$MSG_FILE" && "$MSG_FILE" != - && -f "$MSG_FILE" ]]; then
     MSG_FILE="$(cd "$(dirname "$MSG_FILE")" && pwd)/$(basename "$MSG_FILE")"
 else
     MSG_FILE=""
 fi
-
-REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-cd "$REPO_ROOT" || exit 0
-
-STAGED_COUNT=$(git diff --cached --name-only --diff-filter=ACMR | wc -l)
-[[ "$STAGED_COUNT" -eq 0 ]] && exit 0
 
 LEAK_RULES="$(dirname "${BASH_SOURCE[0]}")/public-leaks.toml"
 VISIBILITY_TTL_SECONDS=$((7 * 24 * 3600))
@@ -68,14 +68,17 @@ PRIVATE_TTL_SECONDS=$((24 * 3600))
 # UNKNOWN. Answers are cached per repo, PRIVATE for a day and others for a week. When gh can't
 # answer (offline, logged out), a stale cached answer is used unless it is PRIVATE; with none,
 # the repo counts as public: a blocked commit is cheaper than a leak that gets pushed later.
+# With an owner/repo argument (gh's -R) it checks that repo instead of origin.
 repo_visibility() {
-    local url slug cache answer age ttl
-    url=$(git remote get-url origin 2>/dev/null) || { echo PRIVATE; return; }
-    slug=$(printf '%s' "$url" | sed -nE 's#^(https://|ssh://)?([^@/]+@)?github\.com[^:/]*[:/]([^/]+/[^/]+)$#\3#p')
-    slug="${slug%.git}"
+    local url slug="${1:-}" cache answer age ttl
     if [[ -z "$slug" ]]; then
-        [[ "$url" == *github* ]] && echo UNKNOWN || echo PRIVATE
-        return
+        url=$(git remote get-url origin 2>/dev/null) || { echo PRIVATE; return; }
+        slug=$(printf '%s' "$url" | sed -nE 's#^(https://|ssh://)?([^@/]+@)?github\.com[^:/]*[:/]([^/]+/[^/]+)$#\3#p')
+        slug="${slug%.git}"
+        if [[ -z "$slug" ]]; then
+            [[ "$url" == *github* ]] && echo UNKNOWN || echo PRIVATE
+            return
+        fi
     fi
 
     cache="${XDG_CACHE_HOME:-$HOME/.cache}/claude-hooks/repo-visibility/${slug//\//__}"
@@ -117,6 +120,37 @@ leak_config() {
     echo "$out"
 }
 
+LEAKS=$(command -v betterleaks || command -v gitleaks || true)
+
+if [[ "$MODE" == gh ]]; then
+    [[ -n "$LEAKS" ]] || exit 0
+    GH_REPO=$(printf '%s' "$COMMAND" | grep -oE '(^|[[:space:]])(-R|--repo)(=|[[:space:]]+)[^[:space:];&|]+' \
+        | tail -1 | sed -E 's/^[[:space:]]*(-R|--repo)=?[[:space:]]*//')
+    GH_REPO=$(unquote_path "$GH_REPO")
+    [[ "$(repo_visibility "$GH_REPO")" == PRIVATE ]] && exit 0
+    LEAK_CONFIG=$(leak_config) || exit 0
+    LEAKED=0
+    printf '%s\n' "$COMMAND" | "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
+    if [[ -n "$MSG_FILE" ]]; then
+        "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" 2>&1 >&2 || LEAKED=1
+    fi
+    rm -f "$LEAK_CONFIG"
+    if [[ "$LEAKED" -eq 1 ]]; then
+        echo "" >&2
+        echo "BLOCKED: this repo is public (or its visibility is unknown) and the PR or issue text" >&2
+        echo "names a private IP, tailnet host, the employer, a private repo or another owner's issue." >&2
+        echo "Rewrite it without them and retry." >&2
+        exit 2
+    fi
+    exit 0
+fi
+
+REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$REPO_ROOT" || exit 0
+
+STAGED_COUNT=$(git diff --cached --name-only --diff-filter=ACMR | wc -l)
+[[ "$STAGED_COUNT" -eq 0 ]] && exit 0
+
 FAILED=0
 RAN_SOMETHING=0
 
@@ -151,7 +185,6 @@ fi
 
 # betterleaks reads gitleaks configs and gitleaks:allow comments. v2 drops --staged, so
 # mise pins 1.x.
-LEAKS=$(command -v betterleaks || command -v gitleaks || true)
 if [[ -n "$LEAKS" ]]; then
     RAN_SOMETHING=1
     # betterleaks reads a repo's .gitleaks.toml only when passed it; gitleaks finds it alone.
