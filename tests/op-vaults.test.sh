@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Renders every template that reads 1Password with a stub `op` on PATH, once per machine class,
-# and checks the vault of each read: keys and Identity come from the class's vault, tokens from
-# the token vault, and an ephemeral machine makes no `op` call. home/.chezmoi.toml.tmpl is left
-# out: it prompts.
+# Renders every template that reads 1Password with a stub `op`, once per machine class, and
+# checks the vault and field of each read.
 # Run: bash tests/op-vaults.test.sh
 set -uo pipefail
 
@@ -28,7 +26,6 @@ chmod +x "$tmp/bin/op"
 tokens='GitHub PAT|Gemini API Key|Context7 API Key'
 
 # class, then the vault for keys and the vault for tokens; "-" means no op call at all.
-# Tokens are API Credential items, read from their built-in `credential` field.
 classes='personal Private Dev
 work Employee Employee
 ephemeral - -'
