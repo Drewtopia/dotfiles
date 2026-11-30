@@ -12,7 +12,7 @@ Every secret agents use lives in the machine class's vault (`Private` or `Employ
 - One 1Password service account, read-only on `Dev`, serves agent sessions. Its token lives in the macOS Keychain, and fnox's op provider reads it through `token = { secret = ... }`. chezmoi and interactive `op` keep using desktop app integration, since a service account can't read `Private`.
 - ssh reads key files on every personal and work machine. `chezmoi apply` writes them from 1Password, and on macOS `~/.ssh/config` sets `IdentityAgent none`, so ssh never waits on an approval.
 - Agents see secret names and metadata, never values. They don't run `op read` or `--reveal`, and `fnox mcp` offers only `exec` and `request_secret`.
-- 1Password changes are made by hand in the app. Repo changes go through PRs.
+- 1Password changes are made in the app, or by an agent with `op` when Drew asks, without a value ever being shown. Repo changes go through PRs.
 
 ## Consequences
 
