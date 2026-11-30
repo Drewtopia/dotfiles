@@ -12,9 +12,14 @@ no_auto_install: true
 
 commit-msg:
   commands:
+    # A repo with an Azure DevOps remote gets cchk-azure.toml (the work author), when the
+    # machine has one; every other repo gets cchk.toml. The pre-push job picks the same way.
     personal-policy:
       tags: [personal]
-      run: commit-check --message --author-email --no-banner --config "$HOME/.config/commit-check/cchk.toml" {1}
+      run: |
+        cchk="$HOME/.config/commit-check/cchk.toml"
+        [ -f "${cchk%.toml}-azure.toml" ] && git remote -v | grep -qE 'dev\.azure\.com|visualstudio\.com' && cchk="${cchk%.toml}-azure.toml"
+        commit-check --message --author-email --no-banner --config "$cchk" {1}
 
 pre-commit:
   commands:
@@ -47,6 +52,7 @@ pre-push:
       use_stdin: true
       run: |
         cchk="$HOME/.config/commit-check/cchk.toml"
+        [ -f "${cchk%.toml}-azure.toml" ] && git remote -v | grep -qE 'dev\.azure\.com|visualstudio\.com' && cchk="${cchk%.toml}-azure.toml"
         while read -r _ sha rref _; do
           case "$rref" in
             refs/heads/main|refs/heads/master|refs/heads/develop)

@@ -1,0 +1,9 @@
+{{- if and .work .email -}}
+# The personal policy for Azure DevOps repos: cchk.toml with the work author's domain, so
+# a clone the azure-signing.inc includeIf missed cannot commit as the personal identity.
+# lefthook-personal picks this file when a remote is on Azure DevOps.
+inherit_from = "cchk.toml"
+
+[commit]
+author_email_pattern = '^.+@{{ .email | splitList "@" | last | replace "." "\\." }}$'
+{{- end }}

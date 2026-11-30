@@ -20,9 +20,9 @@ message_pattern = '''^(?![\s\S]*\[[A-Z][A-Z0-9-]*-[0-9a-f]{8}\])(?!(?i:[\s\S]*(?
 message_pattern = '''^(?![\s\S]*\[[A-Z][A-Z0-9-]*-[0-9a-f]{8}\])'''
 {{- end }}
 {{- if and .work .email }}
-# With .work and .email set, the author must use .email's domain (Azure repos) or
-# .identity.email's (every other repo), so a clone cannot commit under another identity.
-author_email_pattern = '^.+@({{ .email | splitList "@" | last | replace "." "\\." }}|{{ .identity.email | splitList "@" | last | replace "." "\\." }})$'
+# With .work and .email set, a repo off Azure must use .identity.email's domain, so the
+# work identity never lands on a public repo. Azure repos use cchk-azure.toml instead.
+author_email_pattern = '^.+@{{ .identity.email | splitList "@" | last | replace "." "\\." }}$'
 {{- end }}
 
 [branch]
