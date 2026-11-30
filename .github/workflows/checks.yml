@@ -26,6 +26,9 @@ jobs:
             jq = "1.7.1"
             gitleaks = "8.28.0"
             "github:Dicklesworthstone/destructive_command_guard" = "0.16.0"
+            # The post-edit typecheck test runs a real moon task with tsc.
+            "aqua:moonrepo/moon" = "2.6.6"
+            "npm:typescript" = "7.0.2"
       # Only tests that bring their own data run here; the other template and shell tests need a machine's chezmoi data.
       - name: dcg policy
         run: node --test 'tests/*.test.js'
