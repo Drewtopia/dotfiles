@@ -142,6 +142,8 @@ GIT_CLIFF_TEMPLATES_DIR = "{{ joinPath .chezmoi.homeDir ".config" "git-cliff" "t
 
 [settings]
 experimental = true
+# Keeps `mise exec` (git hooks, moon) on mise's node, not apt's /usr/bin/node.
+activate_aggressive = true
 
 # Project configs under these folders load without a trust prompt, including
 # repos cloned there later. Only my own repos live there; anything else gets
