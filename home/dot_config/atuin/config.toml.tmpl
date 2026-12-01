@@ -1,4 +1,8 @@
 db_path = "{{ .directories.xdg_data_dir }}/atuin/history.db"
+{{- if and .personal (lookPath "op") }}
+# Personal history syncs to the self-hosted server; work machines keep their own.
+sync_address = {{ onepasswordRead (printf "op://%s/Atuin - Self-hosted/website" .opVault) | trim | quote }}
+{{- end }}
 
 dialect = "us"
 timezone = "local"
