@@ -1,4 +1,8 @@
 db_path = "{{ .directories.xdg_data_dir }}/atuin/history.db"
+{{- if .personal }}
+# Self-hosted sync server; its URL is the item's website field.
+sync_address = {{ onepasswordRead (printf "op://%s/Atuin - pve2/website" .opVault) | quote }}
+{{- end }}
 
 dialect = "us"
 timezone = "local"
