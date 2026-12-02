@@ -5,9 +5,10 @@ const assert = require('node:assert/strict');
 const fmt = require('../post-edit-format.js');
 
 // A repo at /r holding `files`; a tool is installed when node_modules/.bin/<tool> is listed.
-const repo = (files, pkg = {}) => ({
+const repo = (files, pkg = {}, texts = {}) => ({
     exists: p => files.includes(p.replace(/^\/r\//, '')),
     readPackage: () => pkg,
+    readText: p => texts[p.replace(/^\/r\//, '')] ?? '',
 });
 const bin = tool => `node_modules/.bin/${tool}`;
 const bins = list => list.map(t => t.bin.replace(/^\/r\//, ''));
@@ -27,6 +28,12 @@ test('the repo config picks the formatter, run from its own node_modules', () =>
 test('a "prettier" key in package.json counts as prettier config', () => {
     const got = fmt.formattersFor('a.ts', '/r', repo([bin('prettier')], { prettier: {} }));
     assert.deepEqual(bins(got), [bin('prettier')]);
+    const yaml = fmt.formattersFor('a.ts', '/r', repo([bin('prettier')], {}, { 'package.yaml': 'name: x\nprettier:\n  semi: false\n' }));
+    assert.deepEqual(bins(yaml), [bin('prettier')]);
+});
+
+test('an "eslintConfig" key in package.json counts as eslint config', () => {
+    assert.deepEqual(bins(fmt.lintersFor('a.ts', '/r', repo([bin('eslint')], { eslintConfig: {} }))), [bin('eslint')]);
 });
 
 test('no formatter without a config, an installed binary, or a git root', () => {
@@ -49,6 +56,34 @@ test('python, go, rust and shell keep their PATH formatters', () => {
     assert.equal(fmt.formattersFor('main.go', '', repo([]))[0].bin, 'gofmt');
     assert.equal(fmt.formattersFor('lib.rs', '', repo([]))[0].bin, 'rustfmt');
     assert.equal(fmt.formattersFor('run.sh', '', repo([]))[0].bin, 'shfmt');
+});
+
+test('python files are linted by ruff on PATH only when the git root holds ruff config', () => {
+    assert.equal(fmt.lintersFor('a.py', '/r', repo(['ruff.toml']))[0].bin, 'ruff');
+    const pyproject = text => repo([], {}, { 'pyproject.toml': text });
+    assert.equal(fmt.lintersFor('a.py', '/r', pyproject('[project]\n[tool.ruff.lint]\n'))[0].bin, 'ruff');
+    assert.deepEqual(fmt.lintersFor('a.py', '/r', pyproject('[project]\n')), []);
+    assert.deepEqual(fmt.lintersFor('a.py', '', repo(['ruff.toml'])), []);
+});
+
+test('a ruff finding on a changed line blocks, one on an unchanged line does not', () => {
+    const out = [
+        'a.py:1:8: F401 [*] `os` imported but unused',
+        'a.py:3:1: invalid-syntax: unexpected EOF while parsing',
+        'Found 2 errors.',
+    ].join('\n');
+    const res = fmt.run(
+        { tool_input: { file_path: '/r/a.py' } },
+        {
+            ...repo(['ruff.toml']),
+            repoRoot: () => '/r',
+            git: args => (args.includes('ls-files') ? 'a.py' : '@@ -2,0 +3,1 @@\n+x'),
+            spawn: cmd => (cmd === 'ruff' ? { status: 1, stdout: out, stderr: '' } : { status: 0 }),
+        },
+    );
+    assert.equal(res.exitCode, 2);
+    assert.match(res.stderr, /invalid-syntax/);
+    assert.doesNotMatch(res.stderr, /F401/);
 });
 
 test('shell files are linted by shellcheck on PATH, with or without a repo', () => {

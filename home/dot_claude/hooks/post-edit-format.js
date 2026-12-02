@@ -6,6 +6,7 @@
 // Only findings on lines changed since HEAD count. An error blocks (exit 2 feeds it to
 // Claude); a warning alone reaches Claude as additionalContext without blocking.
 // Shell files go to shellcheck on PATH (warnings and errors), with or without a repo.
+// Python files go to ruff on PATH when the git root holds ruff config; every finding is an error.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,14 +26,15 @@ const BIOME_EXT = new Set([...JS_EXT, 'json', 'jsonc', 'css']);
 
 const SHELL_EXT = new Set(['sh', 'bash']);
 
-const OXFMT_CONFIGS = ['.oxfmtrc.json', '.oxfmtrc.jsonc'];
+const OXFMT_CONFIGS = ['.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts'];
 const PRETTIER_CONFIGS = [
     '.prettierrc',
-    ...['json', 'json5', 'yaml', 'yml', 'toml', 'js', 'cjs', 'mjs', 'ts'].map(e => `.prettierrc.${e}`),
-    ...['js', 'cjs', 'mjs', 'ts'].map(e => `prettier.config.${e}`),
+    ...['json', 'json5', 'yaml', 'yml', 'toml', 'js', 'cjs', 'mjs', 'ts', 'mts', 'cts'].map(e => `.prettierrc.${e}`),
+    ...['js', 'cjs', 'mjs', 'ts', 'mts', 'cts'].map(e => `prettier.config.${e}`),
 ];
-const BIOME_CONFIGS = ['biome.json', 'biome.jsonc'];
-const OXLINT_CONFIGS = ['oxlint.config.ts', '.oxlintrc.json'];
+const BIOME_CONFIGS = ['biome.json', 'biome.jsonc', '.biome.json', '.biome.jsonc'];
+const OXLINT_CONFIGS = ['.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts', 'oxlint.config.mts'];
+const RUFF_CONFIGS = ['ruff.toml', '.ruff.toml'];
 const ESLINT_CONFIGS = [
     ...['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].map(e => `eslint.config.${e}`),
     '.eslintrc',
@@ -48,6 +50,13 @@ const fsRepo = {
             return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
         } catch {
             return {};
+        }
+    },
+    readText: p => {
+        try {
+            return fs.readFileSync(p, 'utf8');
+        } catch {
+            return '';
         }
     },
 };
@@ -81,7 +90,14 @@ function formattersFor(file, root, repo = fsRepo) {
     if (oxfmt) return [{ bin: oxfmt, args: [file] }];
     const prettier =
         PRETTIER_EXT.has(ext) &&
-        repoTool(root, 'prettier', PRETTIER_CONFIGS, repo, 'prettier' in repo.readPackage(root));
+        repoTool(
+            root,
+            'prettier',
+            PRETTIER_CONFIGS,
+            repo,
+            'prettier' in repo.readPackage(root) ||
+                /^prettier:/m.test(repo.readText(path.join(root, 'package.yaml'))),
+        );
     if (prettier) return [{ bin: prettier, args: ['--write', file] }];
     const biome = BIOME_EXT.has(ext) && repoTool(root, 'biome', BIOME_CONFIGS, repo);
     if (biome) return [{ bin: biome, args: ['format', '--write', file] }];
@@ -92,9 +108,18 @@ function lintersFor(file, root, repo = fsRepo) {
     if (!file) return [];
     if (SHELL_EXT.has(extOf(file)))
         return [{ bin: 'shellcheck', args: ['--format=gcc', '--severity=warning', file], parse: parseGcc }];
+    if (extOf(file) === 'py') {
+        const configured =
+            root &&
+            (RUFF_CONFIGS.some(c => repo.exists(path.join(root, c))) ||
+                /^\[tool\.ruff/m.test(repo.readText(path.join(root, 'pyproject.toml'))));
+        return configured
+            ? [{ bin: 'ruff', args: ['check', '--output-format', 'concise', '--force-exclude', file], parse: parseRuff }]
+            : [];
+    }
     if (!root || !JS_EXT.has(extOf(file))) return [];
     const oxlint = repoTool(root, 'oxlint', OXLINT_CONFIGS, repo);
-    const eslint = repoTool(root, 'eslint', ESLINT_CONFIGS, repo);
+    const eslint = repoTool(root, 'eslint', ESLINT_CONFIGS, repo, 'eslintConfig' in repo.readPackage(root));
     return [
         ...(oxlint
             ? [{ bin: oxlint, args: ['--format', 'unix', '--no-error-on-unmatched-pattern', file], parse: parseUnix }]
@@ -115,6 +140,14 @@ function parseUnix(out) {
 function parseGcc(out) {
     return out.split('\n').flatMap(text => {
         const m = text.match(/^.+?:(\d+):\d+: (?:warning|error): /);
+        return m ? [{ line: Number(m[1]), text }] : [];
+    });
+}
+
+/** Findings as { line, text } from ruff `--output-format concise`: `file:line:col: CODE msg`. */
+function parseRuff(out) {
+    return out.split('\n').flatMap(text => {
+        const m = text.match(/^.+?:(\d+):\d+: /);
         return m ? [{ line: Number(m[1]), text }] : [];
     });
 }
