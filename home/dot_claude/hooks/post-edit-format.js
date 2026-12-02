@@ -26,14 +26,14 @@ const BIOME_EXT = new Set([...JS_EXT, 'json', 'jsonc', 'css']);
 
 const SHELL_EXT = new Set(['sh', 'bash']);
 
-const OXFMT_CONFIGS = ['.oxfmtrc.json', '.oxfmtrc.jsonc'];
+const OXFMT_CONFIGS = ['.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts'];
 const PRETTIER_CONFIGS = [
     '.prettierrc',
-    ...['json', 'json5', 'yaml', 'yml', 'toml', 'js', 'cjs', 'mjs', 'ts'].map(e => `.prettierrc.${e}`),
-    ...['js', 'cjs', 'mjs', 'ts'].map(e => `prettier.config.${e}`),
+    ...['json', 'json5', 'yaml', 'yml', 'toml', 'js', 'cjs', 'mjs', 'ts', 'mts', 'cts'].map(e => `.prettierrc.${e}`),
+    ...['js', 'cjs', 'mjs', 'ts', 'mts', 'cts'].map(e => `prettier.config.${e}`),
 ];
-const BIOME_CONFIGS = ['biome.json', 'biome.jsonc'];
-const OXLINT_CONFIGS = ['oxlint.config.ts', '.oxlintrc.json'];
+const BIOME_CONFIGS = ['biome.json', 'biome.jsonc', '.biome.json', '.biome.jsonc'];
+const OXLINT_CONFIGS = ['.oxlintrc.json', '.oxlintrc.jsonc', 'oxlint.config.ts', 'oxlint.config.mts'];
 const RUFF_CONFIGS = ['ruff.toml', '.ruff.toml'];
 const ESLINT_CONFIGS = [
     ...['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].map(e => `eslint.config.${e}`),
@@ -90,7 +90,14 @@ function formattersFor(file, root, repo = fsRepo) {
     if (oxfmt) return [{ bin: oxfmt, args: [file] }];
     const prettier =
         PRETTIER_EXT.has(ext) &&
-        repoTool(root, 'prettier', PRETTIER_CONFIGS, repo, 'prettier' in repo.readPackage(root));
+        repoTool(
+            root,
+            'prettier',
+            PRETTIER_CONFIGS,
+            repo,
+            'prettier' in repo.readPackage(root) ||
+                /^prettier:/m.test(repo.readText(path.join(root, 'package.yaml'))),
+        );
     if (prettier) return [{ bin: prettier, args: ['--write', file] }];
     const biome = BIOME_EXT.has(ext) && repoTool(root, 'biome', BIOME_CONFIGS, repo);
     if (biome) return [{ bin: biome, args: ['format', '--write', file] }];
@@ -112,7 +119,7 @@ function lintersFor(file, root, repo = fsRepo) {
     }
     if (!root || !JS_EXT.has(extOf(file))) return [];
     const oxlint = repoTool(root, 'oxlint', OXLINT_CONFIGS, repo);
-    const eslint = repoTool(root, 'eslint', ESLINT_CONFIGS, repo);
+    const eslint = repoTool(root, 'eslint', ESLINT_CONFIGS, repo, 'eslintConfig' in repo.readPackage(root));
     return [
         ...(oxlint
             ? [{ bin: oxlint, args: ['--format', 'unix', '--no-error-on-unmatched-pattern', file], parse: parseUnix }]
