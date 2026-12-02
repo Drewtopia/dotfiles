@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 'use strict';
-// PostToolUse(Edit|Write): format the edited file, then lint it. JS-family tools come
+// PostToolUse(Edit|Write): fix and format the edited file, then lint it. JS-family tools come
 // from the config at the file's git root and run only from that repo's node_modules,
 // so a repo's own versions and plugins apply and a repo without a config is untouched.
 // Only findings on lines changed since HEAD count. An error blocks (exit 2 feeds it to
 // Claude); a warning alone reaches Claude as additionalContext without blocking.
 // Shell files go to shellcheck on PATH (warnings and errors), with or without a repo.
-// Python files go to ruff on PATH when the git root holds ruff config; every finding is an error.
+// Python files get ruff's safe fixes and ruff format from PATH, and are linted by it when the
+// git root holds ruff config; every finding is an error.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -74,8 +75,8 @@ function formattersFor(file, root, repo = fsRepo) {
     switch (ext) {
         case 'py':
             return [
-                { bin: 'black', args: ['--quiet', file] },
-                { bin: 'ruff', args: ['check', '--fix', '--silent', file] },
+                { bin: 'ruff', args: ['check', '--fix', '--silent', '--force-exclude', file] },
+                { bin: 'ruff', args: ['format', '--quiet', '--force-exclude', file] },
             ];
         case 'go':
             return [{ bin: 'gofmt', args: ['-w', file] }];
@@ -87,7 +88,14 @@ function formattersFor(file, root, repo = fsRepo) {
     }
     if (!root) return [];
     const oxfmt = JS_EXT.has(ext) && repoTool(root, 'oxfmt', OXFMT_CONFIGS, repo);
-    if (oxfmt) return [{ bin: oxfmt, args: [file] }];
+    if (oxfmt) {
+        // oxc's documented agent hook: oxlint's safe fixes, then oxfmt.
+        const oxlint = repoTool(root, 'oxlint', OXLINT_CONFIGS, repo);
+        return [
+            ...(oxlint ? [{ bin: oxlint, args: ['--fix', '--no-error-on-unmatched-pattern', file] }] : []),
+            { bin: oxfmt, args: ['--no-error-on-unmatched-pattern', file] },
+        ];
+    }
     const prettier =
         PRETTIER_EXT.has(ext) &&
         repoTool(

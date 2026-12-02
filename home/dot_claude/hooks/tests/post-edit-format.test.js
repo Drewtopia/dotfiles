@@ -52,7 +52,10 @@ test('the repo config picks the linters', () => {
 });
 
 test('python, go, rust and shell keep their PATH formatters', () => {
-    assert.deepEqual(fmt.formattersFor('mod.py', '', repo([])).map(f => f.bin), ['black', 'ruff']);
+    assert.deepEqual(fmt.formattersFor('mod.py', '', repo([])), [
+        { bin: 'ruff', args: ['check', '--fix', '--silent', '--force-exclude', 'mod.py'] },
+        { bin: 'ruff', args: ['format', '--quiet', '--force-exclude', 'mod.py'] },
+    ]);
     assert.equal(fmt.formattersFor('main.go', '', repo([]))[0].bin, 'gofmt');
     assert.equal(fmt.formattersFor('lib.rs', '', repo([]))[0].bin, 'rustfmt');
     assert.equal(fmt.formattersFor('run.sh', '', repo([]))[0].bin, 'shfmt');
@@ -127,10 +130,21 @@ const lintRepo = status => {
     return { deps, calls };
 };
 
-test('run formats before it lints, and feeds lint errors back with exit 2', () => {
+test('with oxfmt and oxlint, the formatters are oxc\'s documented oxlint --fix then oxfmt', () => {
+    const got = fmt.formattersFor('a.ts', '/r', repo(['.oxfmtrc.json', bin('oxfmt'), 'oxlint.config.ts', bin('oxlint')]));
+    assert.deepEqual(
+        got.map(f => [f.bin.replace(/^\/r\//, ''), f.args]),
+        [
+            [bin('oxlint'), ['--fix', '--no-error-on-unmatched-pattern', 'a.ts']],
+            [bin('oxfmt'), ['--no-error-on-unmatched-pattern', 'a.ts']],
+        ],
+    );
+});
+
+test('run fixes and formats before it lints, and feeds lint errors back with exit 2', () => {
     const { deps, calls } = lintRepo(1);
     const res = fmt.run({ tool_input: { file_path: '/r/a.ts' } }, deps);
-    assert.deepEqual(calls, [bin('oxfmt'), bin('oxlint')]);
+    assert.deepEqual(calls, [bin('oxlint'), bin('oxfmt'), bin('oxlint')]);
     assert.equal(res.exitCode, 2);
     assert.match(res.stderr, /no-debugger/);
 });
