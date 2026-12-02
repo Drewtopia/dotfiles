@@ -7,10 +7,7 @@ XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-${HOME}/.config}
 XDG_STATE_HOME=${XDG_STATE_HOME:-${HOME}/.local/state}
 XDG_CACHE_HOME=${XDG_CACHE_HOME:-${HOME}/.cache}
 {{- if .dev_computer }}
-# mise's shims and ~/.local/bin, as .zshenv orders them. Without the shims a service finds no
-# lefthook, commit-check or betterleaks, so git's personal hooks exit 127, and `node` is the
-# distro's. A unit that sets its own PATH (Environment=PATH=...) overrides this line.
-PATH={{ .directories.mise_dir }}/shims:${HOME}/.local/bin:${PATH}
+# PATH is in zz-path.conf: it has to be read after the distro's own files.
 MISE_DATA_DIR={{ .directories.mise_dir }}
 {{- end }}
 {{- if .work }}
