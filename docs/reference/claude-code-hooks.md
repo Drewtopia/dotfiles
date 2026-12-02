@@ -12,7 +12,7 @@ Scope: how the machine-global Claude Code hooks are wired from this repo, how th
 | Event | Matcher | Hook | Job |
 |---|---|---|---|
 | PreToolUse | `Bash` | `pre-bash-dispatcher.js` | Runs the Bash checks below in order; the first exit 2 blocks, and a check that throws also blocks |
-| PreToolUse | `Bash`, `if: Bash(*git*)` | `git-commit-precheck.sh` | In a public GitHub repo, runs `public-leaks.toml` over the staged files, the commit message and `gh pr`/`gh issue` text. The repo's lefthook pre-commit and the staged secret scan are git's own hooks, which run on Claude's commits too |
+| PreToolUse | `Bash`, `if: Bash(*git*)` | `git-commit-precheck.sh` | In a GitHub repo that is public, or whose visibility is unknown, runs `public-leaks.toml` over the staged files, the commit message (a `-F` file too) and `gh pr`/`gh issue` text. The repo's lefthook pre-commit and the staged secret scan are git's own hooks, which run on Claude's commits too |
 | PreToolUse | `Bash\|PowerShell\|Monitor` | `dcg-unattended-ask.js` | In an unattended session (`claude -p`, SDK, scheduled runs) turns a dcg "ask" into a deny |
 | PreToolUse | Artifact, Claude Docs, Azure DevOps `wit_` tools | `work-safety-ask.js` | Asks before creating an artifact or doc, or writing a work item |
 | PreToolUse | `Edit\|Write` | `edit-governance-guard.cjs` | Denies edits to governance surfaces unless an unlocking command ran this session (also wired at UserPromptExpansion) |
