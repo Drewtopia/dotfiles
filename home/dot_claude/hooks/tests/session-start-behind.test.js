@@ -10,7 +10,11 @@ const path = require('node:path');
 const HOOK = path.join(__dirname, '..', 'executable_session-start-behind.sh');
 const run = cwd => execFileSync('bash', [HOOK], { cwd, encoding: 'utf8' });
 const git = (cwd, ...args) =>
-    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, stdio: 'pipe' });
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+        cwd,
+        stdio: 'pipe',
+        env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+    });
 
 function clones() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'behind-'));
