@@ -15,7 +15,7 @@ binary_next_line = true
 case_indent = true
 
 # Files written with 2-space indents.
-[{home/dot_local/bin/*,tests/*.sh,install.sh,home/dot_p10k.zsh,home/executable_dot_git-azdo-helper.sh,home/dot_claude/hooks/executable_worktree-guidance-topup.sh,home/.chezmoiscripts/common/{run_before_03-backup-claude-memory.sh,run_onchange_after_55-add-claude-marketplaces.sh.tmpl,run_onchange_after_56-add-claude-mcp-servers.sh.tmpl}}]
+[{.githooks/*,home/dot_local/bin/*,tests/*.sh,install.sh,home/dot_p10k.zsh,home/executable_dot_git-azdo-helper.sh,home/dot_claude/hooks/executable_worktree-guidance-topup.sh,home/.chezmoiscripts/common/{run_before_03-backup-claude-memory.sh,run_onchange_after_55-add-claude-marketplaces.sh.tmpl,run_onchange_after_56-add-claude-mcp-servers.sh.tmpl}}]
 indent_size = 2
 
 # The one Python script among them.
