@@ -125,6 +125,13 @@
 {{- $vscode_ext_dir := printf "%s/.vscode/extensions" $tools_root -}}
 {{- $vscode_global_storage_dir := printf "%s/.vscode/globalStorage" $tools_root -}}
 
+{{- if ne .chezmoi.os "windows" }}
+# One mode for every file chezmoi writes, whatever session runs it. An SSH session on Ubuntu
+# has umask 002, so an apply from one wrote 664 files that a local shell (022) then reports
+# as changed.
+umask = 0o022
+
+{{ end -}}
 # Work-only files that name the employer are committed as encrypted_*.age. The key
 # lives only on work machines (backed up in 1Password); .chezmoiignore skips those
 # files elsewhere, so a machine without the key never decrypts.
