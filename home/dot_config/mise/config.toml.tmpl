@@ -164,8 +164,8 @@ env_cache_ttl = '1h'
 # Unix too — explicit `mise install` / `mise x` still auto-install.
 not_found_auto_install = false
 
-# Avoid opportunistic GitHub version checks during normal use; refresh on `mise upgrade`.
-prefer_offline = true
+# Re-check remote versions at most once a day. Not prefer_offline: it keeps an
+# expired cache forever, so `mise upgrade` (and T3's provider update) silently no-op.
 fetch_remote_versions_cache = '24h'
 
 # mise hides releases younger than its cooldown. redact is my own tool, and its
