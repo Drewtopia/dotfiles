@@ -6,6 +6,7 @@
 // Only findings on lines changed since HEAD count. An error blocks (exit 2 feeds it to
 // Claude); a warning alone reaches Claude as additionalContext without blocking.
 // Shell files go to shellcheck on PATH (warnings and errors), with or without a repo.
+// Python files go to ruff on PATH when the git root holds ruff config; every finding is an error.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -33,6 +34,7 @@ const PRETTIER_CONFIGS = [
 ];
 const BIOME_CONFIGS = ['biome.json', 'biome.jsonc'];
 const OXLINT_CONFIGS = ['oxlint.config.ts', '.oxlintrc.json'];
+const RUFF_CONFIGS = ['ruff.toml', '.ruff.toml'];
 const ESLINT_CONFIGS = [
     ...['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].map(e => `eslint.config.${e}`),
     '.eslintrc',
@@ -48,6 +50,13 @@ const fsRepo = {
             return JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
         } catch {
             return {};
+        }
+    },
+    readText: p => {
+        try {
+            return fs.readFileSync(p, 'utf8');
+        } catch {
+            return '';
         }
     },
 };
@@ -92,6 +101,15 @@ function lintersFor(file, root, repo = fsRepo) {
     if (!file) return [];
     if (SHELL_EXT.has(extOf(file)))
         return [{ bin: 'shellcheck', args: ['--format=gcc', '--severity=warning', file], parse: parseGcc }];
+    if (extOf(file) === 'py') {
+        const configured =
+            root &&
+            (RUFF_CONFIGS.some(c => repo.exists(path.join(root, c))) ||
+                /^\[tool\.ruff/m.test(repo.readText(path.join(root, 'pyproject.toml'))));
+        return configured
+            ? [{ bin: 'ruff', args: ['check', '--output-format', 'concise', '--force-exclude', file], parse: parseRuff }]
+            : [];
+    }
     if (!root || !JS_EXT.has(extOf(file))) return [];
     const oxlint = repoTool(root, 'oxlint', OXLINT_CONFIGS, repo);
     const eslint = repoTool(root, 'eslint', ESLINT_CONFIGS, repo);
@@ -115,6 +133,14 @@ function parseUnix(out) {
 function parseGcc(out) {
     return out.split('\n').flatMap(text => {
         const m = text.match(/^.+?:(\d+):\d+: (?:warning|error): /);
+        return m ? [{ line: Number(m[1]), text }] : [];
+    });
+}
+
+/** Findings as { line, text } from ruff `--output-format concise`: `file:line:col: CODE msg`. */
+function parseRuff(out) {
+    return out.split('\n').flatMap(text => {
+        const m = text.match(/^.+?:(\d+):\d+: /);
         return m ? [{ line: Number(m[1]), text }] : [];
     });
 }
