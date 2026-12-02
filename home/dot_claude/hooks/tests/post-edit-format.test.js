@@ -245,3 +245,106 @@ test('output it cannot parse is reported whole rather than hidden', () => {
     assert.equal(res.exitCode, 2);
     assert.match(res.stderr, /panicked/);
 });
+
+// Biome: `check --write` applies its safe lint fixes and formats, then `lint` reports what is left.
+const BIOME_OUT = [
+    '::warning title=lint/style/useConst,file=/r/a.ts,line=5,endLine=5,col=1,endColumn=4::This let declares a variable that is only assigned once.',
+    '::error title=lint/suspicious/noDebugger,file=/r/a.ts,line=2,endLine=2,col=1,endColumn=10::This is an unexpected use of the debugger statement.',
+    '::error title=lint/suspicious/noDoubleEquals,file=/r/a.ts,line=6,endLine=6,col=7,endColumn=9::Use === instead of ==.',
+].join('\n');
+
+test('a biome repo gets biome check --write, then biome lint', () => {
+    const r = repo(['biome.json', bin('biome')]);
+    const strip = list => list.map(t => [t.bin.replace(/^\/r\//, ''), t.args]);
+    assert.deepEqual(strip(fmt.formattersFor('a.ts', '/r', r)), [
+        [bin('biome'), ['check', '--write', '--no-errors-on-unmatched', 'a.ts']],
+    ]);
+    assert.deepEqual(strip(fmt.lintersFor('a.ts', '/r', r)), [
+        [bin('biome'), ['lint', '--reporter=github', '--no-errors-on-unmatched', 'a.ts']],
+    ]);
+    assert.deepEqual(fmt.lintersFor('a.ts', '/r', repo(['biome.json'])), []);
+});
+
+test('biome errors on changed lines block, and its warnings on changed lines come back', () => {
+    const res = lint({
+        ...repo(['biome.json', bin('biome')]),
+        repoRoot: () => '/r',
+        git: args => (args.includes('ls-files') ? 'a.ts' : '@@ -4,0 +5,2 @@\n+x\n+y'),
+        spawn: (cmd, args) => (args[0] === 'lint' ? { status: 1, stdout: BIOME_OUT, stderr: '' } : { status: 0 }),
+    });
+    assert.equal(res.exitCode, 2);
+    assert.match(res.stderr, /noDoubleEquals/);
+    assert.match(res.stderr, /useConst/);
+    assert.doesNotMatch(res.stderr, /noDebugger/);
+});
+
+// Shell scripts with no extension are found by their #! line.
+const script = (name, firstLine) => repo([], {}, { [name]: `${firstLine}\necho hi\n` });
+
+test('an extensionless bash or sh script gets shfmt and shellcheck', () => {
+    for (const line of ['#!/bin/bash', '#!/usr/bin/env bash', '#!/bin/sh', '#!/usr/bin/env -S bash -e', '#! /bin/sh']) {
+        for (const name of ['executable_deploy', '.local/bin/deploy']) {
+            const r = script(name, line);
+            assert.deepEqual(bins(fmt.formattersFor(`/r/${name}`, '/r', r)), ['shfmt'], `${line} ${name}`);
+            assert.deepEqual(bins(fmt.lintersFor(`/r/${name}`, '/r', r)), ['shellcheck'], `${line} ${name}`);
+        }
+    }
+});
+
+test('an extensionless zsh script gets shfmt but not shellcheck, which rejects zsh', () => {
+    for (const line of ['#!/bin/zsh', '#!/usr/bin/env zsh']) {
+        const r = script('executable_z', line);
+        assert.deepEqual(bins(fmt.formattersFor('/r/executable_z', '/r', r)), ['shfmt'], line);
+        assert.deepEqual(fmt.lintersFor('/r/executable_z', '/r', r), [], line);
+    }
+});
+
+test('an extensionless file without a shell #! line gets no shell tools', () => {
+    for (const line of ['#!/usr/bin/env python3', '#!/usr/bin/env node', '#!/bin/fish', 'echo hi', '']) {
+        const r = script('executable_x', line);
+        assert.deepEqual(fmt.formattersFor('/r/executable_x', '/r', r), [], line);
+        assert.deepEqual(fmt.lintersFor('/r/executable_x', '/r', r), [], line);
+    }
+    assert.deepEqual(fmt.formattersFor('/r/x.tmpl', '/r', script('x.tmpl', '#!/bin/bash')), []);
+});
+
+test('a chezmoi template with a shell #! line gets no shell tools, as .tmpl files do not', () => {
+    const name = 'home/.chezmoitemplates/settings-merge';
+    const r = script(name, '#!/usr/bin/env bash');
+    assert.deepEqual(fmt.formattersFor(`/r/${name}`, '/r', r), []);
+    assert.deepEqual(fmt.lintersFor(`/r/${name}`, '/r', r), []);
+});
+
+// A tool the hook would run but cannot find is named, once, instead of skipped silently.
+const missing = names => cmd =>
+    names.includes(cmd)
+        ? { status: null, error: Object.assign(new Error(`spawnSync ${cmd} ENOENT`), { code: 'ENOENT' }) }
+        : { status: 0, stdout: '', stderr: '' };
+const runOn = (file, deps) => fmt.run({ tool_input: { file_path: file } }, { repoRoot: () => '/r', ...deps });
+
+test('a missing tool is reported in one line per tool, without blocking', () => {
+    const res = runOn('/r/run.sh', { ...repo([]), spawn: missing(['shfmt', 'shellcheck']) });
+    assert.equal(res.exitCode, 0);
+    assert.deepEqual(context(res).additionalContext.split('\n'), [
+        'Skipped shfmt on /r/run.sh: shfmt is not on PATH.',
+        'Skipped shellcheck on /r/run.sh: shellcheck is not on PATH.',
+    ]);
+    const py = runOn('/r/a.py', { ...repo(['ruff.toml']), spawn: missing(['ruff']) });
+    assert.deepEqual(context(py).additionalContext.split('\n'), ['Skipped ruff on /r/a.py: ruff is not on PATH.']);
+});
+
+test('a missing tool is named beside lint errors that block', () => {
+    const res = runOn('/r/run.sh', {
+        ...repo([]),
+        git: () => '',
+        spawn: cmd =>
+            cmd === 'shellcheck' ? { status: 1, stdout: 'run.sh:3:5: error: Bad [SC1073]', stderr: '' } : missing(['shfmt'])(cmd),
+    });
+    assert.equal(res.exitCode, 2);
+    assert.match(res.stderr, /SC1073/);
+    assert.match(res.stderr, /Skipped shfmt on \/r\/run\.sh: shfmt is not on PATH\./);
+});
+
+test('a tool that runs is never reported as skipped', () => {
+    assert.deepEqual(runOn('/r/run.sh', { ...repo([]), spawn: () => ({ status: 0, stdout: '' }) }), { exitCode: 0 });
+});
