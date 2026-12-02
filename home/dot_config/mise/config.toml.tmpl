@@ -53,6 +53,11 @@ lefthook = "latest"
 "aqua:mikefarah/yq" = "latest"
 "aqua:alexpasmantier/television" = "latest"
 "aqua:biomejs/biome" = "latest"
+# oxlint lints JS and TS; oxfmt formats those plus JSON, YAML, TOML, Markdown and CSS. Global
+# so a repo with no node_modules of its own can use them. This oxfmt binary has no
+# --stdin-filepath or --lsp; an editor that needs either wants `npm:oxfmt` instead.
+"aqua:oxc-project/oxc/oxlint" = "latest"
+"aqua:oxc-project/oxc/oxfmt" = "latest"
 "aqua:orhun/git-cliff" = "latest"
 # moon: monorepo task runner. The global launcher proxies to each project's
 # pinned @moonrepo/cli version. Installed via mise so it lands in the whitelisted
