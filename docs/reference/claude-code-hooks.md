@@ -17,7 +17,7 @@ Scope: how the machine-global Claude Code hooks are wired from this repo, how th
 | PreToolUse | Artifact, Claude Docs, Azure DevOps `wit_` tools | `work-safety-ask.js` | Asks before creating an artifact or doc, or writing a work item |
 | PreToolUse | `Edit\|Write` | `edit-governance-guard.cjs` | Denies edits to governance surfaces unless an unlocking command ran this session (also wired at UserPromptExpansion) |
 | PreToolUse | `Edit\|Write` | `~/.hub/hooks/block-windows-root-files.cjs` | Lives in hub; skipped when the file is absent |
-| PostToolUse | `Edit\|Write` | `post-edit-format.js` | Formats and lints the edited file; only a lint error on a changed line blocks |
+| PostToolUse | `Edit\|Write` | `post-edit-format.js` | Formats and lints the edited file; a lint error on a changed line blocks, and a warning on one reaches Claude as context without blocking, since otherwise warn-level rules never reach the agent |
 | Stop | | `stop-verify.js` | Typechecks changed TypeScript in a moon workspace before the turn ends |
 | SessionStart (not Windows) | | `worktree-guidance-topup.sh`, `session-start-mistakes.sh`, `session-start-behind.sh` | Guidance links in secondary worktrees, the repo's MISTAKES.md lessons, behind-upstream warning |
 | CwdChanged | | `cwd-changed-worktree-check.js` | Warns on entering a main checkout that sits on a ticket branch |

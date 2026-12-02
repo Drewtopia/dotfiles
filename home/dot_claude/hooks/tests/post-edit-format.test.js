@@ -131,27 +131,49 @@ const ESLINT_OUT = JSON.stringify([
         ],
     },
 ]);
-const changedRepo = ({ tracked = true, diff = '@@ -4,0 +5,2 @@\n+x\n+y', oxlint = OXLINT_OUT, eslint } = {}) => ({
+const changedRepo = ({ tracked = true, diff = '@@ -4,0 +5,2 @@\n+x\n+y', oxlint = OXLINT_OUT, status, eslint } = {}) => ({
     ...repo(['oxlint.config.ts', bin('oxlint'), ...(eslint ? ['eslint.config.js', bin('eslint')] : [])]),
     repoRoot: () => '/r',
     git: args => (args.includes('ls-files') ? (tracked ? 'a.ts' : '') : args.includes('diff') ? diff : ''),
     spawn: cmd =>
         cmd.endsWith('oxlint')
-            ? { status: oxlint ? 1 : 0, stdout: oxlint || '', stderr: '' }
-            : { status: 1, stdout: eslint, stderr: '' },
+            ? { status: status ?? (oxlint ? 1 : 0), stdout: oxlint || '', stderr: '' }
+            : { status: status ?? 1, stdout: eslint, stderr: '' },
 });
 const lint = deps => fmt.run({ tool_input: { file_path: '/r/a.ts' } }, deps);
+const context = res => JSON.parse(res.stdout).hookSpecificOutput;
 
-test('reports only errors on changed lines', () => {
+test('errors on changed lines block, with the warnings on changed lines beside them', () => {
     const res = lint(changedRepo());
     assert.equal(res.exitCode, 2);
     assert.match(res.stderr, /no-unused-vars/);
-    assert.doesNotMatch(res.stderr, /no-debugger|prefer-const/);
+    assert.match(res.stderr, /prefer-const/);
+    assert.doesNotMatch(res.stderr, /no-debugger/);
 });
 
 test('errors only on unchanged lines, or only warnings, do not block', () => {
     assert.equal(lint(changedRepo({ diff: '@@ -9,0 +10,1 @@\n+z' })).exitCode, 0);
     assert.equal(lint(changedRepo({ diff: '@@ -5,0 +6,1 @@\n+z' })).exitCode, 0);
+});
+
+test('warnings on changed lines reach Claude as context without blocking', () => {
+    const res = lint(changedRepo({ diff: '@@ -5,0 +6,1 @@\n+z' }));
+    assert.equal(context(res).hookEventName, 'PostToolUse');
+    assert.match(context(res).additionalContext, /prefer-const/);
+    assert.doesNotMatch(context(res).additionalContext, /no-debugger|no-unused-vars/);
+});
+
+test('long warning lines stay under the 10,000-character context limit', () => {
+    const long = `a.ts:5:1: ${'x'.repeat(500)} [Warning/playwright(require-tags)]`;
+    const res = lint(changedRepo({ oxlint: Array(60).fill(long).join('\n'), status: 0 }));
+    assert.ok(res.stdout.length < 10000, String(res.stdout.length));
+});
+
+test('a lint that exits 0 with only warnings is still reported', () => {
+    const warning = 'a.ts:5:1: Test must have at least one tag [Warning/playwright(require-tags)]\n\n1 problem';
+    const res = lint(changedRepo({ oxlint: warning, status: 0 }));
+    assert.equal(res.exitCode, 0);
+    assert.match(context(res).additionalContext, /require-tags/);
 });
 
 test('every line counts in a file git does not track yet', () => {
@@ -165,7 +187,8 @@ test('eslint JSON output is filtered the same way', () => {
     const res = lint(changedRepo({ oxlint: '', eslint: ESLINT_OUT }));
     assert.equal(res.exitCode, 2);
     assert.match(res.stderr, /eqeqeq/);
-    assert.doesNotMatch(res.stderr, /no-var|no-console/);
+    assert.match(res.stderr, /no-console/);
+    assert.doesNotMatch(res.stderr, /no-var/);
 });
 
 test('output it cannot parse is reported whole rather than hidden', () => {

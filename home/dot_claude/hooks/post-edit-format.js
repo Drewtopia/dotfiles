@@ -3,7 +3,8 @@
 // PostToolUse(Edit|Write): format the edited file, then lint it. JS-family tools come
 // from the config at the file's git root and run only from that repo's node_modules,
 // so a repo's own versions and plugins apply and a repo without a config is untouched.
-// Only a linter error on a line changed since HEAD blocks: exit 2 feeds it to Claude.
+// Only findings on lines changed since HEAD count. An error blocks (exit 2 feeds it to
+// Claude); a warning alone reaches Claude as additionalContext without blocking.
 // Shell files go to shellcheck on PATH (warnings and errors), with or without a repo.
 
 const fs = require('node:fs');
@@ -16,6 +17,7 @@ const { git, repoRoot } = require('./lib/git');
 const HOOK_ID = 'post:edit:format';
 const TIMEOUT_MS = 20000;
 const MAX_LINES = 60;
+const MAX_CHARS = 8000;
 
 const JS_EXT = new Set(['js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs', 'mts', 'cts']);
 const PRETTIER_EXT = new Set([...JS_EXT, 'json', 'md', 'yaml', 'yml', 'css', 'scss', 'html']);
@@ -101,11 +103,11 @@ function lintersFor(file, root, repo = fsRepo) {
     ];
 }
 
-/** Errors as { line, text } from oxlint `--format unix`; warnings are dropped. */
+/** Findings as { line, text, warning } from oxlint `--format unix`. */
 function parseUnix(out) {
     return out.split('\n').flatMap(text => {
-        const m = text.match(/^.+?:(\d+):\d+: .*\[Error\//);
-        return m ? [{ line: Number(m[1]), text }] : [];
+        const m = text.match(/^.+?:(\d+):\d+: .*\[(Error|Warning)\//);
+        return m ? [{ line: Number(m[1]), text, warning: m[2] === 'Warning' }] : [];
     });
 }
 
@@ -117,13 +119,17 @@ function parseGcc(out) {
     });
 }
 
-/** Errors as { line, text } from eslint `--format json`; warnings are dropped. */
+/** Findings as { line, text, warning } from eslint `--format json`. */
 function parseEslintJson(out) {
     try {
         return JSON.parse(out).flatMap(f =>
             f.messages
-                .filter(m => m.severity === 2)
-                .map(m => ({ line: m.line, text: `${f.filePath}:${m.line}:${m.column}: ${m.message} [${m.ruleId}]` })),
+                .filter(m => m.severity === 1 || m.severity === 2)
+                .map(m => ({
+                    line: m.line,
+                    text: `${f.filePath}:${m.line}:${m.column}: ${m.message} [${m.ruleId}]`,
+                    warning: m.severity === 1,
+                })),
         );
     } catch {
         return [];
@@ -165,6 +171,7 @@ function run(input, deps = {}) {
         }
     }
     const errors = [];
+    const warnings = [];
     let changed;
     for (const l of lintersFor(file, root, repo)) {
         let res;
@@ -173,22 +180,35 @@ function run(input, deps = {}) {
         } catch {
             continue;
         }
-        if (!res || res.status !== 1) continue;
+        // Linters exit 0 when they found only warnings, 1 when they found an error.
+        if (!res || (res.status !== 0 && res.status !== 1)) continue;
         const raw = `${res.stdout || ''}${res.stderr || ''}`.trim();
         const found = l.parse(res.stdout || '');
         // Output that parses to nothing is a linter failure worth seeing, not a clean file.
         if (found.length === 0) {
-            errors.push(raw);
+            if (res.status === 1) errors.push(raw);
             continue;
         }
         if (changed === undefined) changed = root ? changedLines(file, root, deps.git || git) : null;
-        errors.push(...found.filter(e => !changed || changed.has(e.line)).map(e => e.text));
+        for (const e of found.filter(e => !changed || changed.has(e.line))) {
+            (e.warning ? warnings : errors).push(e.text);
+        }
     }
-    if (errors.length === 0) return { exitCode: 0 };
-    const lines = errors.join('\n').split('\n');
-    const shown = lines.slice(0, MAX_LINES).join('\n');
+    if (errors.length > 0) {
+        const also = warnings.length > 0 ? `\nWarnings on lines you changed:\n${warnings.join('\n')}` : '';
+        return { exitCode: 2, stderr: `Lint errors in ${file}:\n${capped(errors.join('\n') + also)}` };
+    }
+    if (warnings.length === 0) return { exitCode: 0 };
+    const additionalContext = `Lint warnings on lines you changed in ${file} (not blocking; fix them unless the rule is wrong here):\n${capped(warnings.join('\n'))}`;
+    return { exitCode: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } }) };
+}
+
+// Claude Code swaps hook output over 10,000 characters for a file path it never reads.
+function capped(text) {
+    const lines = text.split('\n');
     const more = lines.length > MAX_LINES ? `\n… ${lines.length - MAX_LINES} more lines` : '';
-    return { exitCode: 2, stderr: `Lint errors in ${file}:\n${shown}${more}` };
+    const shown = lines.slice(0, MAX_LINES).join('\n') + more;
+    return shown.length > MAX_CHARS ? `${shown.slice(0, MAX_CHARS)}\n… cut at ${MAX_CHARS} characters` : shown;
 }
 
 async function main() {
@@ -202,6 +222,7 @@ async function main() {
             /* a broken hook never blocks the edit */
         }
     }
+    if (res.stdout) process.stdout.write(res.stdout + '\n');
     if (res.stderr) process.stderr.write(res.stderr + '\n');
     process.exit(res.exitCode);
 }
