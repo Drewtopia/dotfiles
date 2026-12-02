@@ -218,6 +218,10 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
           {
             "type": "command",
             "command": "f=\"$HOME/.hub/hooks/block-windows-root-files.cjs\"; [ ! -f \"$f\" ] || node \"$f\""
+          },
+          {
+            "type": "command",
+            "command": "f=\"$HOME/.hub/hooks/memory-budget.cjs\"; [ ! -f \"$f\" ] || node \"$f\""
           }
         ]
       }
