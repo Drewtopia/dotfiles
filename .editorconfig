@@ -18,6 +18,10 @@ case_indent = true
 [{home/dot_local/bin/*,tests/*.sh,install.sh,home/dot_p10k.zsh,home/executable_dot_git-azdo-helper.sh,home/dot_claude/hooks/executable_worktree-guidance-topup.sh,home/.chezmoiscripts/common/{run_before_03-backup-claude-memory.sh,run_onchange_after_55-add-claude-marketplaces.sh.tmpl,run_onchange_after_56-add-claude-mcp-servers.sh.tmpl}}]
 indent_size = 2
 
+# The one Python script among them.
+[home/dot_local/bin/executable_orca-recover]
+indent_size = 4
+
 # Files written with tabs.
 [{home/dot_config/shell/{020-shell-tools,025-tmux}.sh.tmpl,home/.chezmoiscripts/darwin/run_onchange_after_60-configure-dock.sh}]
 indent_style = tab
