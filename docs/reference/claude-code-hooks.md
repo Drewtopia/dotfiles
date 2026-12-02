@@ -12,12 +12,12 @@ Scope: how the machine-global Claude Code hooks are wired from this repo, how th
 | Event | Matcher | Hook | Job |
 |---|---|---|---|
 | PreToolUse | `Bash` | `pre-bash-dispatcher.js` | Runs the Bash checks below in order; the first exit 2 blocks, and a check that throws also blocks |
-| PreToolUse | `Bash`, `if: Bash(*git*)` | `git-commit-precheck.sh` | The harness commits with `core.hooksPath=/dev/null`, so this runs the repo's lefthook pre-commit and gitleaks on staged files, plus `public-leaks.gitleaks.toml` in a public GitHub repo |
+| PreToolUse | `Bash`, `if: Bash(*git*)` | `git-commit-precheck.sh` | In a GitHub repo that is public, or whose visibility is unknown, runs `public-leaks.toml` over the staged files, the commit message (a `-F` file too) and `gh pr`/`gh issue` text. The repo's lefthook pre-commit and the staged secret scan are git's own hooks, which run on Claude's commits too |
 | PreToolUse | `Bash\|PowerShell\|Monitor` | `dcg-unattended-ask.js` | In an unattended session (`claude -p`, SDK, scheduled runs) turns a dcg "ask" into a deny |
 | PreToolUse | Artifact, Claude Docs, Azure DevOps `wit_` tools | `work-safety-ask.js` | Asks before creating an artifact or doc, or writing a work item |
 | PreToolUse | `Edit\|Write` | `edit-governance-guard.cjs` | Denies edits to governance surfaces unless an unlocking command ran this session (also wired at UserPromptExpansion) |
 | PreToolUse | `Edit\|Write` | `~/.hub/hooks/block-windows-root-files.cjs` | Lives in hub; skipped when the file is absent |
-| PostToolUse | `Edit\|Write` | `post-edit-format.js` | Formats and lints the edited file; a lint error on a changed line blocks, and a warning on one reaches Claude as context without blocking, since otherwise warn-level rules never reach the agent. Python goes to ruff when the git root holds ruff config |
+| PostToolUse | `Edit\|Write` | `post-edit-format.js` | Formats and lints the edited file; a lint error on a changed line blocks, and a warning on one reaches Claude as context without blocking, since otherwise warn-level rules never reach the agent. Python goes to ruff when the git root holds ruff config. Shell scripts, including extensionless ones found by their `#!` line, go to shfmt (which reads the repo's `.editorconfig`) and shellcheck, except zsh, which shellcheck rejects. A tool missing from PATH is named in one line instead of skipped silently |
 | Stop | | `stop-verify.js` | Typechecks changed TypeScript in a moon workspace before the turn ends |
 | SessionStart (not Windows) | | `worktree-guidance-topup.sh`, `session-start-mistakes.sh`, `session-start-behind.sh` | Guidance links in secondary worktrees, the repo's MISTAKES.md lessons, behind-upstream warning |
 | CwdChanged | | `cwd-changed-worktree-check.js` | Warns on entering a main checkout that sits on a ticket branch |

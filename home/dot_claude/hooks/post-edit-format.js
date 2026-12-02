@@ -5,9 +5,11 @@
 // so a repo's own versions and plugins apply and a repo without a config is untouched.
 // Only findings on lines changed since HEAD count. An error blocks (exit 2 feeds it to
 // Claude); a warning alone reaches Claude as additionalContext without blocking.
-// Shell files go to shellcheck on PATH (warnings and errors), with or without a repo.
-// Python files get ruff's safe fixes and ruff format from PATH, and are linted by it when the
-// git root holds ruff config; every finding is an error.
+// Shell files (.sh, .bash, or no extension and a bash/sh/zsh `#!` line) get shfmt and
+// shellcheck (warnings and errors) from PATH, with or without a repo; zsh skips shellcheck,
+// which rejects it. Python files get ruff's safe fixes and ruff format from PATH, and are
+// linted by it when the git root holds ruff config; every finding is an error.
+// A tool not on PATH is named in one line.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -44,6 +46,19 @@ const ESLINT_CONFIGS = [
 
 const extOf = file => (file.includes('.') ? file.slice(file.lastIndexOf('.') + 1).toLowerCase() : '');
 
+// The interpreter named by a `#!` line, directly or through env (`#!/usr/bin/env -S bash -e`).
+const SHEBANG = /^#!\s*(?:\S*\/)?(?:env\s+(?:-\S+\s+)*)?(?:\S*\/)?(bash|zsh|sh)(?:\s|$)/;
+
+/** 'sh' or 'bash' by extension; for a file with none, 'sh', 'bash' or 'zsh' by its `#!` line. */
+function shellOf(file, repo) {
+    const ext = extOf(file);
+    if (SHELL_EXT.has(ext)) return ext;
+    // A chezmoi template's `{{ }}` is not shell, like a `.tmpl` file's.
+    if (path.extname(file) || file.split(path.sep).includes('.chezmoitemplates')) return null;
+    const m = repo.readText(file).split('\n', 1)[0].match(SHEBANG);
+    return m ? m[1] : null;
+}
+
 const fsRepo = {
     exists: p => fs.existsSync(p),
     readPackage: root => {
@@ -71,6 +86,7 @@ function repoTool(root, tool, configs, repo, configured = false) {
 
 function formattersFor(file, root, repo = fsRepo) {
     if (!file) return [];
+    if (shellOf(file, repo)) return [{ bin: 'shfmt', args: ['-w', file] }];
     const ext = extOf(file);
     switch (ext) {
         case 'py':
@@ -82,9 +98,6 @@ function formattersFor(file, root, repo = fsRepo) {
             return [{ bin: 'gofmt', args: ['-w', file] }];
         case 'rs':
             return [{ bin: 'rustfmt', args: [file] }];
-        case 'sh':
-        case 'bash':
-            return [{ bin: 'shfmt', args: ['-w', file] }];
     }
     if (!root) return [];
     const oxfmt = JS_EXT.has(ext) && repoTool(root, 'oxfmt', OXFMT_CONFIGS, repo);
@@ -108,14 +121,16 @@ function formattersFor(file, root, repo = fsRepo) {
         );
     if (prettier) return [{ bin: prettier, args: ['--write', file] }];
     const biome = BIOME_EXT.has(ext) && repoTool(root, 'biome', BIOME_CONFIGS, repo);
-    if (biome) return [{ bin: biome, args: ['format', '--write', file] }];
+    // `check`, not `format`, so Biome's safe lint fixes apply too, as oxlint --fix does for oxc.
+    if (biome) return [{ bin: biome, args: ['check', '--write', '--no-errors-on-unmatched', file] }];
     return [];
 }
 
 function lintersFor(file, root, repo = fsRepo) {
     if (!file) return [];
-    if (SHELL_EXT.has(extOf(file)))
-        return [{ bin: 'shellcheck', args: ['--format=gcc', '--severity=warning', file], parse: parseGcc }];
+    const shell = shellOf(file, repo);
+    if (shell === 'zsh') return [];
+    if (shell) return [{ bin: 'shellcheck', args: ['--format=gcc', '--severity=warning', file], parse: parseGcc }];
     if (extOf(file) === 'py') {
         const configured =
             root &&
@@ -125,7 +140,12 @@ function lintersFor(file, root, repo = fsRepo) {
             ? [{ bin: 'ruff', args: ['check', '--output-format', 'concise', '--force-exclude', file], parse: parseRuff }]
             : [];
     }
-    if (!root || !JS_EXT.has(extOf(file))) return [];
+    if (!root) return [];
+    const biome = BIOME_EXT.has(extOf(file)) && repoTool(root, 'biome', BIOME_CONFIGS, repo);
+    const biomeLint = biome
+        ? [{ bin: biome, args: ['lint', '--reporter=github', '--no-errors-on-unmatched', file], parse: parseGithub }]
+        : [];
+    if (!JS_EXT.has(extOf(file))) return biomeLint;
     const oxlint = repoTool(root, 'oxlint', OXLINT_CONFIGS, repo);
     const eslint = repoTool(root, 'eslint', ESLINT_CONFIGS, repo, 'eslintConfig' in repo.readPackage(root));
     return [
@@ -133,7 +153,16 @@ function lintersFor(file, root, repo = fsRepo) {
             ? [{ bin: oxlint, args: ['--format', 'unix', '--no-error-on-unmatched-pattern', file], parse: parseUnix }]
             : []),
         ...(eslint ? [{ bin: eslint, args: ['--format', 'json', file], parse: parseEslintJson }] : []),
+        ...biomeLint,
     ];
+}
+
+/** Findings as { line, text, warning } from biome `--reporter=github`: `::error title=…,line=N,…::msg`. */
+function parseGithub(out) {
+    return out.split('\n').flatMap(text => {
+        const m = text.match(/^::(error|warning) .*?\bline=(\d+)/);
+        return m ? [{ line: Number(m[2]), text, warning: m[1] === 'warning' }] : [];
+    });
 }
 
 /** Findings as { line, text, warning } from oxlint `--format unix`. */
@@ -204,9 +233,15 @@ function run(input, deps = {}) {
     if (!file) return { exitCode: 0 };
     const root = (deps.repoRoot || repoRoot)(path.dirname(file));
 
+    // spawnSync reports a binary it cannot find as error ENOENT instead of throwing.
+    const skipped = new Set();
+    const ran = (bin, res) => {
+        if (res && res.error && res.error.code === 'ENOENT') skipped.add(bin);
+        return res;
+    };
     for (const f of formattersFor(file, root, repo)) {
         try {
-            spawn(f.bin, f.args, root);
+            ran(f.bin, spawn(f.bin, f.args, root));
         } catch {
             /* formatting never blocks */
         }
@@ -217,7 +252,7 @@ function run(input, deps = {}) {
     for (const l of lintersFor(file, root, repo)) {
         let res;
         try {
-            res = spawn(l.bin, l.args, root);
+            res = ran(l.bin, spawn(l.bin, l.args, root));
         } catch {
             continue;
         }
@@ -235,12 +270,20 @@ function run(input, deps = {}) {
             (e.warning ? warnings : errors).push(e.text);
         }
     }
+    const notes = [...skipped].map(b => `Skipped ${b} on ${file}: ${b} is not on PATH.`);
     if (errors.length > 0) {
         const also = warnings.length > 0 ? `\nWarnings on lines you changed:\n${warnings.join('\n')}` : '';
-        return { exitCode: 2, stderr: `Lint errors in ${file}:\n${capped(errors.join('\n') + also)}` };
+        const stderr = [`Lint errors in ${file}:\n${capped(errors.join('\n') + also)}`, ...notes].join('\n');
+        return { exitCode: 2, stderr };
     }
-    if (warnings.length === 0) return { exitCode: 0 };
-    const additionalContext = `Lint warnings on lines you changed in ${file} (not blocking; fix them unless the rule is wrong here):\n${capped(warnings.join('\n'))}`;
+    const context = [
+        ...(warnings.length > 0
+            ? [`Lint warnings on lines you changed in ${file} (not blocking; fix them unless the rule is wrong here):\n${capped(warnings.join('\n'))}`]
+            : []),
+        ...notes,
+    ];
+    if (context.length === 0) return { exitCode: 0 };
+    const additionalContext = context.join('\n');
     return { exitCode: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } }) };
 }
 

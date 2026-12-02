@@ -1,0 +1,29 @@
+root = true
+
+# Shell style as the scripts already have it, so shfmt (in the Claude post-edit hook) keeps it.
+# [[shell]] is shfmt's own section for scripts found by shebang, such as chezmoi executable_* files.
+[[shell]]
+indent_style = space
+indent_size = 4
+binary_next_line = true
+case_indent = true
+
+[*.{sh,bash,zsh,sh.tmpl}]
+indent_style = space
+indent_size = 4
+binary_next_line = true
+case_indent = true
+
+# Files written with 2-space indents.
+[{.githooks/*,home/dot_local/bin/*,tests/*.sh,install.sh,home/dot_p10k.zsh,home/executable_dot_git-azdo-helper.sh,home/dot_claude/hooks/{executable_worktree-guidance-topup,executable_session-start-mistakes}.sh,home/.chezmoiscripts/common/{run_before_03-backup-claude-memory.sh,run_onchange_after_55-add-claude-marketplaces.sh.tmpl,run_onchange_after_56-add-claude-mcp-servers.sh.tmpl}}]
+indent_size = 2
+# These end a line with && or ||, rather than starting the next one with it.
+binary_next_line = false
+
+# The one Python script among them.
+[home/dot_local/bin/executable_orca-recover]
+indent_size = 4
+
+# Files written with tabs.
+[{home/dot_config/shell/{020-shell-tools,025-tmux}.sh.tmpl,home/.chezmoiscripts/darwin/run_onchange_after_60-configure-dock.sh}]
+indent_style = tab

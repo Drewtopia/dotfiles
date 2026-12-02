@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# PreToolUse: the harness commits with core.hooksPath=/dev/null, so run the repo's
-# lefthook pre-commit (if configured) and a betterleaks scan (gitleaks when betterleaks is
-# absent) on staged files.
-# In a public GitHub repo it also runs public-leaks.toml over the staged files and
-# the commit message, for private IPs, tailnet hosts, work names and foreign issue refs,
-# and over the text of `gh pr`/`gh issue` create, edit, comment and review.
+# PreToolUse: in a public GitHub repo, runs public-leaks.toml through betterleaks (gitleaks
+# when betterleaks is absent) over the staged files and the commit message, for private IPs,
+# tailnet hosts, work names and foreign issue refs, and over the text of `gh pr`/`gh issue`
+# create, edit, comment and review. The repo's lefthook pre-commit and the staged secret scan
+# are git's own hooks, which run on Claude's commits too.
 
 set -uo pipefail
 
@@ -153,82 +152,30 @@ cd "$REPO_ROOT" || exit 0
 STAGED_COUNT=$(git diff --cached --name-only --diff-filter=ACMR | wc -l)
 [[ "$STAGED_COUNT" -eq 0 ]] && exit 0
 
-FAILED=0
-RAN_SOMETHING=0
-
-LEFTHOOK_CONFIG=""
-for cfg in lefthook.yml .lefthook.yml lefthook.yaml .lefthook.yaml; do
-    if [[ -f "$REPO_ROOT/$cfg" ]]; then
-        LEFTHOOK_CONFIG="$cfg"
-        break
-    fi
-done
-
-if [[ -n "$LEFTHOOK_CONFIG" ]]; then
-    LEFTHOOK_BIN=""
-    if [[ -x "$REPO_ROOT/node_modules/.bin/lefthook" ]]; then
-        LEFTHOOK_BIN="$REPO_ROOT/node_modules/.bin/lefthook"
-    elif command -v lefthook >/dev/null 2>&1; then
-        LEFTHOOK_BIN="lefthook"
-    fi
-
-    if [[ -n "$LEFTHOOK_BIN" ]]; then
-        RAN_SOMETHING=1
-        if ! "$LEFTHOOK_BIN" run pre-commit >&2; then
-            echo "" >&2
-            echo "BLOCKED: lefthook pre-commit failed ($LEFTHOOK_CONFIG)." >&2
-            echo "Fix the violations above, re-stage, then retry the commit." >&2
-            FAILED=1
-        fi
-    else
-        echo "WARN: $LEFTHOOK_CONFIG present but lefthook binary not found; skipping." >&2
-    fi
+if [[ -z "$LEAKS" ]]; then
+    echo "INFO: git-commit-precheck: no betterleaks or gitleaks; public-repo leak check skipped." >&2
+    exit 0
 fi
+[[ "$(repo_visibility)" != "PRIVATE" ]] || exit 0
+LEAK_CONFIG=$(leak_config) || exit 0
 
 # betterleaks reads gitleaks configs and gitleaks:allow comments. v2 drops --staged, so
 # mise pins 1.x.
-if [[ -n "$LEAKS" ]]; then
-    RAN_SOMETHING=1
-    # betterleaks reads a repo's .gitleaks.toml only when passed it; gitleaks finds it alone.
-    REPO_CONFIG=()
-    [[ -f .gitleaks.toml ]] && REPO_CONFIG=(--config .gitleaks.toml)
-    if ! "$LEAKS" git --staged --redact --no-banner ${REPO_CONFIG[@]+"${REPO_CONFIG[@]}"} . 2>&1 >&2; then
-        echo "" >&2
-        echo "BLOCKED: ${LEAKS##*/} found secrets in staged files." >&2
-        echo "Tip: review with \`${LEAKS##*/} git --staged -v\` and remove the secrets." >&2
-        FAILED=1
-    fi
-
-    if [[ "$(repo_visibility)" != "PRIVATE" ]]; then
-        LEAK_CONFIG=$(leak_config) || LEAK_CONFIG=""
-        if [[ -n "$LEAK_CONFIG" ]]; then
-            LEAKED=0
-            "$LEAKS" git --staged --redact --no-banner --config "$LEAK_CONFIG" . 2>&1 >&2 || LEAKED=1
-            # The commit message is in the command text, so scan that too.
-            printf '%s\n' "$COMMAND" \
-                | "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
-            if [[ -n "$MSG_FILE" ]]; then
-                "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" 2>&1 >&2 || LEAKED=1
-            fi
-            rm -f "$LEAK_CONFIG"
-            if [[ "$LEAKED" -eq 1 ]]; then
-                echo "" >&2
-                echo "BLOCKED: this repo is public (or its visibility is unknown) and the commit" >&2
-                echo "names a private IP, tailnet host, the employer or another owner's issue." >&2
-                echo "Replace it with a placeholder (<host>, <employer>, <owner>/<repo>#<n>) and retry." >&2
-                echo "A deliberate example can carry a trailing gitleaks:allow comment." >&2
-                FAILED=1
-            fi
-        fi
-    fi
+LEAKED=0
+"$LEAKS" git --staged --redact --no-banner --config "$LEAK_CONFIG" . 2>&1 >&2 || LEAKED=1
+# The commit message is in the command text, so scan that too.
+printf '%s\n' "$COMMAND" \
+    | "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
+if [[ -n "$MSG_FILE" ]]; then
+    "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" 2>&1 >&2 || LEAKED=1
 fi
-
-if [[ "$FAILED" -eq 1 ]]; then
+rm -f "$LEAK_CONFIG"
+if [[ "$LEAKED" -eq 1 ]]; then
+    echo "" >&2
+    echo "BLOCKED: this repo is public (or its visibility is unknown) and the commit" >&2
+    echo "names a private IP, tailnet host, the employer or another owner's issue." >&2
+    echo "Replace it with a placeholder (<host>, <employer>, <owner>/<repo>#<n>) and retry." >&2
+    echo "A deliberate example can carry a trailing gitleaks:allow comment." >&2
     exit 2
 fi
-
-if [[ "$RAN_SOMETHING" -eq 0 ]]; then
-    echo "INFO: git-commit-precheck: no lefthook or leak scanner available; allowing commit." >&2
-fi
-
 exit 0
