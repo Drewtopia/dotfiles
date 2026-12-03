@@ -34,9 +34,17 @@ has_session() {
 
 # How does this call run? $@ are az's args. wsl | windows (whole command) | pat | rest.
 route() {
-  case $1 in login | logout) echo wsl; return ;; esac # sign-in always happens in WSL
-  case ${AZ_SHIM:-} in wsl | windows) echo "$AZ_SHIM"; return ;; esac
-  has_session && { echo wsl; return; }
+  case $1 in login | logout)
+    echo wsl; return
+    ;;
+  esac # sign-in always happens in WSL
+  case ${AZ_SHIM:-} in wsl | windows)
+    echo "$AZ_SHIM"; return
+    ;;
+  esac
+  has_session && {
+    echo wsl; return
+  }
   case $1 in
     account) case ${2:-} in get-access-token | show) echo windows ;; *) echo wsl ;; esac ;;
     repos | boards | pipelines | devops | artifacts) echo pat ;;
@@ -74,7 +82,7 @@ url_org() {
 # Prints the Azure DevOps org for az args $@: the URL in --org or --organization, else
 # `az devops configure`'s default.
 ado_org() {
-  local a prev= v=
+  local a prev='' v=''
   for a in "$@"; do
     case $prev in --org | --organization) v=$a ;; esac
     case $a in --org=* | --organization=*) v=${a#*=} ;; esac
@@ -89,10 +97,10 @@ ado_org() {
 # variables WSLENV names, so the no-prompt and OAuth settings go through it. Never prompts.
 gcm_token() {
   [[ -n $1 && -x $GCM ]] || return 1
-  REPLY=$(printf 'protocol=https\nhost=dev.azure.com\npath=%s\n\n' "$1" \
-    | WSLENV=${WSLENV:+$WSLENV:}GCM_INTERACTIVE:GCM_AZREPOS_CREDENTIALTYPE \
-      GCM_INTERACTIVE=never GCM_AZREPOS_CREDENTIALTYPE=oauth timeout "$GCM_TIMEOUT" "$GCM" get 2>/dev/null \
-    | tr -d '\r' | sed -n 's/^password=//p')
+  REPLY=$(printf 'protocol=https\nhost=dev.azure.com\npath=%s\n\n' "$1" |
+    WSLENV=${WSLENV:+$WSLENV:}GCM_INTERACTIVE:GCM_AZREPOS_CREDENTIALTYPE \
+      GCM_INTERACTIVE=never GCM_AZREPOS_CREDENTIALTYPE=oauth timeout "$GCM_TIMEOUT" "$GCM" get 2>/dev/null |
+    tr -d '\r' | sed -n 's/^password=//p')
   [[ -n $REPLY ]]
 }
 
@@ -110,8 +118,8 @@ jwt_exp() {
 mint_token() {
   local res=$1 org=${2:-} f exp tok out
   f=$TOKEN_DIR/$(printf '%s|%s' "$res" "$org" | md5sum | cut -c1-16)
-  if { read -r exp && read -r tok; } 2>/dev/null <"$f" && [[ $exp =~ ^[0-9]+$ && -n $tok ]] \
-    && ((exp - 300 > $(date +%s))); then
+  if { read -r exp && read -r tok; } 2>/dev/null <"$f" && [[ $exp =~ ^[0-9]+$ && -n $tok ]] &&
+    ((exp - 300 > $(date +%s))); then
     REPLY=$tok
     return
   fi
@@ -119,10 +127,17 @@ mint_token() {
     tok=$REPLY
     exp=$(jwt_exp "$tok") || exp=$(($(date +%s) + 3000)) # a PAT has no expiry to read: recheck in 50 min
   else
-    [[ -x ${WIN_CMD[0]} ]] || { echo "az shim: no token for $res: GCM failed and Windows az not found at ${WIN_CMD[0]}" >&2; return 1; }
+    [[ -x ${WIN_CMD[0]} ]] || {
+      echo "az shim: no token for $res: GCM failed and Windows az not found at ${WIN_CMD[0]}" >&2; return 1
+    }
     out=$(run_windows account get-access-token --resource "$res" --query '[accessToken, expires_on]' -o tsv) || return
-    { read -r tok; read -r exp; } <<<"$out"
-    [[ -n $tok ]] || { echo "az shim: Windows az returned no token for $res" >&2; return 1; }
+    {
+      read -r tok
+      read -r exp
+    } <<<"$out"
+    [[ -n $tok ]] || {
+      echo "az shim: Windows az returned no token for $res" >&2; return 1
+    }
   fi
   if [[ $exp =~ ^[0-9]+$ ]]; then
     (umask 077 && mkdir -p "$TOKEN_DIR" && printf '%s\n%s\n' "$exp" "$tok" >"$f.$$" && mv -f "$f.$$" "$f") 2>/dev/null
@@ -148,14 +163,20 @@ resource_for() {
 
 # Splits az rest's args: REST_RES is the --resource (else the URI host's), REST_KEEP the rest.
 parse_rest() {
-  local a uri= prev= skip=0
-  REST_RES= REST_URI=
+  local a uri='' prev='' skip=0
+  REST_RES='' REST_URI=''
   REST_KEEP=()
   for a in "$@"; do
-    if ((skip)); then REST_RES=$a skip=0; continue; fi
+    if ((skip)); then
+      REST_RES=$a skip=0; continue
+    fi
     case $a in
-      --resource) skip=1; continue ;;
-      --resource=*) REST_RES=${a#*=}; continue ;;
+      --resource)
+        skip=1; continue
+        ;;
+      --resource=*)
+        REST_RES=${a#*=}; continue
+        ;;
       --uri=* | --url=*) uri=${a#*=} ;;
     esac
     [[ $prev == --uri || $prev == --url || $prev == -u ]] && uri=$a
@@ -174,8 +195,14 @@ add_auth() {
   AUTH_ARGS=()
   for a in "$@"; do
     case $a in
-      --headers) AUTH_ARGS+=("$a" "Authorization=Bearer $t"); added=1 ;;
-      --headers=*) AUTH_ARGS+=(--headers "Authorization=Bearer $t" "${a#*=}"); added=1 ;;
+      --headers)
+        AUTH_ARGS+=("$a" "Authorization=Bearer $t")
+        added=1
+        ;;
+      --headers=*)
+        AUTH_ARGS+=(--headers "Authorization=Bearer $t" "${a#*=}")
+        added=1
+        ;;
       *) AUTH_ARGS+=("$a") ;;
     esac
   done
@@ -193,24 +220,30 @@ dispatch() {
         echo "az shim: Windows az not found at ${WIN_CMD[0]}, running WSL az" >&2
         exec "$REAL_AZ" "$@"
       fi
-      run_windows "$@"; exit $? ;;
+      run_windows "$@"; exit $?
+      ;;
     pat)
       [[ -n ${AZURE_DEVOPS_EXT_PAT:-} ]] && exec "$REAL_AZ" "$@" # a PAT already set wins
       mint_token "$ADO_RESOURCE" "$(ado_org "$@")" || exit 1
-      AZURE_DEVOPS_EXT_PAT=$REPLY exec "$REAL_AZ" "$@" ;;
+      AZURE_DEVOPS_EXT_PAT=$REPLY exec "$REAL_AZ" "$@"
+      ;;
     rest)
       parse_rest "$@"
       [[ -n $REST_RES ]] || exec "$REAL_AZ" "$@" # unknown host: fails as plain az would
       mint_token "$REST_RES" "$(url_org "$REST_URI")" || exit 1
       add_auth "$REPLY" "${REST_KEEP[@]}"
-      exec "$REAL_AZ" "${AUTH_ARGS[@]}" ;;
+      exec "$REAL_AZ" "${AUTH_ARGS[@]}"
+      ;;
     *) exec "$REAL_AZ" "$@" ;;
   esac
 }
 
 self_test() {
   local fails=0 t
-  ok() { if [[ $2 == "$3" ]]; then echo "ok   $1"; else echo "FAIL $1: got [$2] want [$3]"; fails=$((fails + 1)); fi; }
+  ok() { if [[ $2 == "$3" ]]; then echo "ok   $1"; else
+    echo "FAIL $1: got [$2] want [$3]"
+    fails=$((fails + 1))
+  fi; }
 
   # session detection
   t=$(mktemp -d)
@@ -314,7 +347,10 @@ self_test() {
     fresh() { rm -rf "$TOKEN_DIR" "$MINTS" "$GCMLOG"; }
     state() { echo "$(mints)|$(paste -sd' ' "$GCMLOG" 2>/dev/null)|$(rec)"; } # Windows mints|GCM orgs|WSL az calls
     unset AZURE_DEVOPS_EXT_PAT AZ_SHIM
-    rec() { cat "$REC"; : >"$REC"; }
+    rec() {
+      cat "$REC"
+      : >"$REC"
+    }
     got=$(dispatch repos pr show --id 1 2>&1)
     rc=$?
     ok "pat: exit code passes through" "$rc" 5
@@ -337,11 +373,13 @@ self_test() {
 
     # token cache
     fresh
-    (dispatch repos list); (dispatch boards query)
+    (dispatch repos list)
+    (dispatch boards query)
     ok "cache: second call reuses the token" "$(state)" "1||TOK123|repos|list|TOK123|boards|query|"
     ok "cache: file is owner-only" "$(stat -c %a "$TOKEN_DIR"/*)" 600
     fresh
-    (STUB_EXP=$(($(date +%s) + 60)) dispatch repos list); (dispatch repos list)
+    (STUB_EXP=$(($(date +%s) + 60)) dispatch repos list)
+    (dispatch repos list)
     ok "cache: token near expiry is minted again" "$(mints)" 2
     rec >/dev/null
 
@@ -349,13 +387,15 @@ self_test() {
     local jwt o1=https://dev.azure.com/o1
     jwt=$(mkjwt "{\"exp\":$(($(date +%s) + 3600))}")
     fresh
-    (STUB_GCM_PW=$jwt dispatch repos list --org $o1); (dispatch repos list --org $o1)
+    (STUB_GCM_PW=$jwt dispatch repos list --org $o1)
+    (dispatch repos list --org $o1)
     ok "gcm: token used, Windows az never asked, cached" "$(state)" "0|o1|$jwt|repos|list|--org|$o1|$jwt|repos|list|--org|$o1|"
     fresh
     (STUB_GCM_PW=$jwt dispatch rest --uri https://dev.azure.com/o3/_apis/x)
     ok "gcm: rest org from the URI" "$(state)" "0|o3||rest|--uri|https://dev.azure.com/o3/_apis/x|--headers|Authorization=Bearer $jwt|--skip-authorization-header|"
     fresh
-    (STUB_GCM_PW=pat123 dispatch repos list --org $o1); (dispatch repos list --org $o1)
+    (STUB_GCM_PW=pat123 dispatch repos list --org $o1)
+    (dispatch repos list --org $o1)
     ok "gcm: a PAT is cached too" "$(state)" "0|o1|pat123|repos|list|--org|$o1|pat123|repos|list|--org|$o1|"
     fresh
     (dispatch repos list --org $o1)
@@ -368,19 +408,29 @@ self_test() {
     ok "gcm: no-prompt and OAuth settings passed through WSLENV" "$(cat "$GCMENV")" "X/u:GCM_INTERACTIVE:GCM_AZREPOS_CREDENTIALTYPE|never|oauth"
     rec >/dev/null
     fresh
-    (STUB_GCM_PW=pat123 dispatch repos list --org $o1); (STUB_GCM_PW=pat456 dispatch repos list --org https://dev.azure.com/o2)
+    (STUB_GCM_PW=pat123 dispatch repos list --org $o1)
+    (STUB_GCM_PW=pat456 dispatch repos list --org https://dev.azure.com/o2)
     ok "gcm: each org gets its own cached token" "$(state)" "0|o1 o2|pat123|repos|list|--org|$o1|pat456|repos|list|--org|https://dev.azure.com/o2|"
     fresh
     (GCM_TIMEOUT=1 STUB_GCM_SLEEP=3 STUB_GCM_PW=$jwt dispatch repos list --org $o1)
     ok "gcm: a hung GCM is killed, Windows az mints instead" "$(state)" "1|o1|TOK123|repos|list|--org|$o1|"
     fresh
-    (WIN_CMD=("$t/nowin"); STUB_GCM_PW=$jwt dispatch repos list --org $o1)
+    (
+      WIN_CMD=("$t/nowin")
+      STUB_GCM_PW=$jwt dispatch repos list --org $o1
+    )
     ok "no Windows az: GCM still serves Azure DevOps" "$(state)" "0|o1|$jwt|repos|list|--org|$o1|"
     fresh
-    got=$(WIN_CMD=("$t/nowin"); dispatch repos list --org $o1 2>&1)
+    got=$(
+      WIN_CMD=("$t/nowin")
+      dispatch repos list --org $o1 2>&1
+    )
     rc=$?
     ok "no Windows az, GCM fails: clear error, exit 1" "$rc|${got%%:*}|$(rec)" "1|az shim|"
-    (WIN_CMD=("$t/nowin"); dispatch keyvault secret show 2>/dev/null)
+    (
+      WIN_CMD=("$t/nowin")
+      dispatch keyvault secret show 2>/dev/null
+    )
     ok "no Windows az: keyvault falls back to WSL az" "$(rec)" "|keyvault|secret|show|"
   )
   echo "$grp"
@@ -399,6 +449,8 @@ self_test() {
 }
 
 if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
-  [[ ${1:-} == --shim-self-test ]] && { self_test; exit; }
+  [[ ${1:-} == --shim-self-test ]] && {
+    self_test; exit
+  }
   dispatch "$@"
 fi

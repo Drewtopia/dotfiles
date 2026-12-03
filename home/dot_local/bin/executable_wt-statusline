@@ -15,15 +15,17 @@ refresh() {
   local cwd=$1 cache=$2 tmp=$2.tmp.$$ repo
   # Drops an Azure DevOps PR link that belongs to another repository; other links pass.
   repo=$(basename "$(git -C "$cwd" remote get-url origin 2>/dev/null)")
-  wt -C "$cwd" list statusline --format=json 2>/dev/null \
-    | jq -r '.items[0].display.statusline // empty' \
-    | R=$repo perl -pe 's{\e\]8;;(\S*?)\e\\.*?\e\]8;;\e\\}{index($1,"/_git/")<0 || index($1,"/_git/$ENV{R}/")>=0 ? $& : ""}ge' \
-    > "$tmp" && mv "$tmp" "$cache"
+  wt -C "$cwd" list statusline --format=json 2>/dev/null |
+    jq -r '.items[0].display.statusline // empty' |
+    R=$repo perl -pe 's{\e\]8;;(\S*?)\e\\.*?\e\]8;;\e\\}{index($1,"/_git/")<0 || index($1,"/_git/$ENV{R}/")>=0 ? $& : ""}ge' \
+      >"$tmp" && mv "$tmp" "$cache"
   rm -f "$tmp"
   rmdir "$cache.lock" 2>/dev/null
 }
 
-if [ "${1:-}" = --refresh ]; then refresh "$2" "$3"; exit; fi
+if [ "${1:-}" = --refresh ]; then
+  refresh "$2" "$3"; exit
+fi
 
 cwd=$(jq -r '.workspace.current_dir // .cwd // empty' 2>/dev/null)
 [ -n "$cwd" ] || cwd=$PWD
@@ -33,9 +35,10 @@ cache=$cache_dir/$(printf '%s' "$cwd" | cksum | cut -d' ' -f1)
 mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
 now=$(date +%s)
 # A refresh killed mid-run leaves its lock behind; past a minute it is dead.
-[ $(( now - $(mtime "$cache.lock") )) -gt 60 ] && rmdir "$cache.lock" 2>/dev/null
-if [ $(( now - $(mtime "$cache") )) -gt "$ttl" ] && mkdir "$cache.lock" 2>/dev/null; then
-  detach='nohup'; command -v setsid >/dev/null && detach='setsid'
+[ $((now - $(mtime "$cache.lock"))) -gt 60 ] && rmdir "$cache.lock" 2>/dev/null
+if [ $((now - $(mtime "$cache"))) -gt "$ttl" ] && mkdir "$cache.lock" 2>/dev/null; then
+  detach='nohup'
+  command -v setsid >/dev/null && detach='setsid'
   "$detach" "$BASH" "$0" --refresh "$cwd" "$cache" </dev/null >/dev/null 2>&1 &
 fi
 [ -f "$cache" ] && cat "$cache"

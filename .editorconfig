@@ -27,3 +27,8 @@ indent_size = 4
 # Files written with tabs.
 [{home/dot_config/shell/{020-shell-tools,025-tmux}.sh.tmpl,home/.chezmoiscripts/darwin/run_onchange_after_60-configure-dock.sh}]
 indent_style = tab
+
+# Skipped by the lint tasks in mise.toml, which ask shfmt for the scripts: zsh, a chezmoi template
+# with a shell `#!` line, and command text a test reads as data.
+[{home/dot_p10k.zsh,home/.chezmoitemplates/claude-settings-merge,tests/fixtures/**}]
+ignore = true

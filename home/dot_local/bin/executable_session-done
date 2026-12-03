@@ -8,17 +8,21 @@
 # Read-only. Fetch first: merge state is read from the remote-tracking trunk as it is.
 set -uo pipefail
 
-[ $# -eq 1 ] || { echo "usage: session-done <worktree-path>" >&2; exit 2; }
-wt=$(cd "$1" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null) \
-  || { echo "session-done: $1 is not a git worktree" >&2; exit 2; }
+[ $# -eq 1 ] || {
+  echo "usage: session-done <worktree-path>" >&2; exit 2
+}
+wt=$(cd "$1" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null) ||
+  {
+    echo "session-done: $1 is not a git worktree" >&2; exit 2
+  }
 
 reasons=() parked=""
-card=$(orca worktree list --json 2>/dev/null \
-  | jq -c --arg p "$wt" '[.. | objects | select(.path? == $p)][0] // {}')
+card=$(orca worktree list --json 2>/dev/null |
+  jq -c --arg p "$wt" '[.. | objects | select(.path? == $p)][0] // {}')
 comment=$(jq -r '.comment // ""' <<<"$card")
 
 case "$comment" in
-  waiting:*|NEEDS-DREW:*) reasons+=("card says: ${comment:0:120}") ;;
+  waiting:* | NEEDS-DREW:*) reasons+=("card says: ${comment:0:120}") ;;
 esac
 
 while IFS=$'\t' read -r state kind msg; do
@@ -54,7 +58,9 @@ fi
 
 trunk=$(git -C "$wt" rev-parse --abbrev-ref origin/HEAD 2>/dev/null)
 for t in "$trunk" origin/develop origin/main; do
-  [ -n "$t" ] && git -C "$wt" rev-parse -q --verify "$t" >/dev/null && { trunk=$t; break; }
+  [ -n "$t" ] && git -C "$wt" rev-parse -q --verify "$t" >/dev/null && {
+    trunk=$t; break
+  }
 done
 if [ -z "$trunk" ]; then
   reasons+=("no remote trunk to compare against")
@@ -62,9 +68,12 @@ elif ! git -C "$wt" merge-base --is-ancestor HEAD "$trunk" 2>/dev/null; then
   reasons+=("$(git -C "$wt" rev-list --count "$trunk..HEAD") commit(s) not in $trunk")
 fi
 
-if [ ${#reasons[@]} -eq 0 ]; then echo "done: merged into $trunk, clean, nothing waiting"; exit 0; fi
+if [ ${#reasons[@]} -eq 0 ]; then
+  echo "done: merged into $trunk, clean, nothing waiting"; exit 0
+fi
 if [ -n "$parked" ]; then
-  echo "parked: $parked"; printf -- '- %s\n' "${reasons[@]}"; exit 3
+  echo "parked: $parked"
+  printf -- '- %s\n' "${reasons[@]}"; exit 3
 fi
 echo "not-done:"
 printf -- '- %s\n' "${reasons[@]}"

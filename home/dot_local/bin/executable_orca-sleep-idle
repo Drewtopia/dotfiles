@@ -13,13 +13,17 @@ go=0 idle_min=60
 while [ $# -gt 0 ]; do
   case "$1" in
     --go) go=1 ;;
-    --idle-min) idle_min=${2:?--idle-min needs minutes}; shift ;;
-    *) echo "usage: orca-sleep-idle [--go] [--idle-min N]" >&2; exit 2 ;;
+    --idle-min)
+      idle_min=${2:?--idle-min needs minutes}; shift
+      ;;
+    *)
+      echo "usage: orca-sleep-idle [--go] [--idle-min N]" >&2; exit 2
+      ;;
   esac
   shift
 done
 
-cutoff=$(( $(date +%s) * 1000 - idle_min * 60000 ))
+cutoff=$(($(date +%s) * 1000 - idle_min * 60000))
 declare -A busy pids
 
 for pid in $(pgrep -x claude); do

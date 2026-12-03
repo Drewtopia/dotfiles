@@ -8,10 +8,14 @@
 set -euo pipefail
 
 dry=0
-[ "${1:-}" = "-n" ] && { dry=1; shift; }
+[ "${1:-}" = "-n" ] && {
+  dry=1; shift
+}
 wt=$(git -C "${1:-.}" rev-parse --show-toplevel)
 main=$(git -C "$wt" worktree list --porcelain | awk '/^worktree / && !n++ {print substr($0,10)}')
-[ "$wt" = "$main" ] && { echo "wt-attic: $wt is the primary checkout; nothing to archive" >&2; exit 0; }
+[ "$wt" = "$main" ] && {
+  echo "wt-attic: $wt is the primary checkout; nothing to archive" >&2; exit 0
+}
 
 regen='(^|/)(node_modules|dist|\.moon/cache|\.astro|\.turbo|playwright-report|test-results|blob-report|playwright/\.auth|\.global-cache|\.playwright-mcp|target|__pycache__)/|\.tsbuildinfo$|(^|/)worktree-ports\.toml$'
 g() { git -C "$wt" -c core.quotePath=false "$@"; }
@@ -28,7 +32,9 @@ files=$(
 )
 [ -n "$files" ] || exit 0
 
-if ((dry)); then printf '%s\n' "$files"; exit 0; fi
+if ((dry)); then
+  printf '%s\n' "$files"; exit 0
+fi
 
 branch=$(git -C "$wt" branch --show-current)
 # Detached HEAD (T3 worktrees) has no branch: name the folder after the worktree instead.
@@ -36,7 +42,7 @@ name=${branch:-$(basename "$wt")}
 dest="$HOME/dev/worktree-salvage/$(basename "$main")/${name//\//-}-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$dest"
 chmod 700 "${dest%/*/*}"
-printf 'repo=%s\nbranch=%s\nworktree=%s\n' "$main" "$branch" "$wt" > "$dest/.wt-attic"
+printf 'repo=%s\nbranch=%s\nworktree=%s\n' "$main" "$branch" "$wt" >"$dest/.wt-attic"
 # mkdir + cp, not `cp --parents`: that flag is GNU-only and fails on macOS.
 (cd "$wt" && printf '%s\n' "$files" | while IFS= read -r p; do mkdir -p "$dest/$(dirname -- "$p")" && cp -p -- "$p" "$dest/$p"; done)
 echo "📦 archived $(printf '%s\n' "$files" | wc -l) untracked/ignored files → $dest"
