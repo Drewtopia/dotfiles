@@ -3,7 +3,8 @@
 # once as a Mac or Linux machine and once as WSL. Templates that read 1Password are skipped: CI
 # has no vault, and the config template (home/.chezmoi.toml.tmpl) is one of them.
 # A template whose output starts with a bash or sh `#!` line is a script, and shellcheck reads
-# what it rendered to; the line numbers it reports are the rendered ones.
+# what it rendered to; the line numbers it reports are the rendered ones. Output with no `#!`
+# line is not linted: an rc file such as dot_bashrc, or a script that renders empty for this data.
 # Run: bash tests/render-templates.test.sh
 set -uo pipefail
 
@@ -12,7 +13,7 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/render.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 : >"$tmp/empty.toml"
 
-# lint_rendered <template>: shellcheck over $tmp/out when it is a script. Returns 1 on a finding.
+# lint_rendered <template>: shellcheck over $tmp/out when it is a script. Non-zero on a finding.
 lint_rendered() {
   case "$1" in
     # zsh sources these, whatever their `#!` line says, and shellcheck cannot read zsh.
@@ -20,7 +21,8 @@ lint_rendered() {
   esac
   head -1 "$tmp/out" | grep -qE '^#!.*(/|env )(ba)?sh( |$)' || return 0
   linted=$((linted + 1))
-  # SC2043 (a loop that runs once) is off: a list can render down to one item.
+  # SC2043 (a loop that runs once) is off for setup-kanata's one-item list, kept as a list on
+  # purpose. A directive in that run_onchange script would run it again on every Mac.
   shellcheck --severity=warning --exclude=SC2043 --format=gcc "$tmp/out" >"$tmp/lint" 2>&1
 }
 
