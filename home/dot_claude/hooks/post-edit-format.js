@@ -4,7 +4,6 @@
 // from the config at the file's git root and run from that repo's node_modules, so a repo's
 // own versions and plugins apply and a repo without a config is untouched. oxfmt and oxlint,
 // which load no plugins, fall back to PATH when the repo has their JSON config but no copy.
-// oxfmt formats every type it supports, not only JS and TS.
 // Only findings on lines changed since HEAD count. An error blocks (exit 2 feeds it to
 // Claude); a warning alone reaches Claude as additionalContext without blocking.
 // Shell files (.sh, .bash, or no extension and a bash/sh/zsh `#!` line) get shfmt and
@@ -95,7 +94,7 @@ function repoTool(root, tool, configs, repo, configured = false) {
 }
 
 /**
- * repoTool for oxfmt and oxlint, falling back to the one on PATH (global mise installs) when
+ * repoTool for oxfmt and oxlint, falling back to the one on PATH when
  * the repo has a JSON config but no copy of its own: those binaries cannot load a TS config.
  */
 function oxcTool(root, tool, configs, repo) {
