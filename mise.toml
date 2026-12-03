@@ -1,4 +1,4 @@
-# Repo tools and checks. home/ is the chezmoi root, so this file is not deployed.
+# home/ is the chezmoi root, so this file is not deployed.
 min_version = "2026.12.0"
 
 [tools]
@@ -10,6 +10,8 @@ betterleaks = "1.10.1"
 "aqua:oxc-project/oxc/oxlint" = "1.96.0"
 
 # Only tests that bring their own data run here; the other template and shell tests need a machine's chezmoi data.
+# Parallel scripts share the task's dir, so the hooks tests take a repo-root glob rather than their own dir.
+# oxlint's existing findings are warnings, which exit 0.
 [tasks.check]
 run = [
   { parallel = [
