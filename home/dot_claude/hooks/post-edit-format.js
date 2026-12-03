@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 // PostToolUse(Edit|Write): fix and format the edited file, then lint it. JS-family tools come
-// from the config at the file's git root and run only from that repo's node_modules,
-// so a repo's own versions and plugins apply and a repo without a config is untouched.
+// from the config at the file's git root and run from that repo's node_modules, so a repo's
+// own versions and plugins apply and a repo without a config is untouched. oxfmt and oxlint,
+// which load no plugins, fall back to PATH when the repo has their JSON config but no copy.
 // Only findings on lines changed since HEAD count. An error blocks (exit 2 feeds it to
 // Claude); a warning alone reaches Claude as additionalContext without blocking.
 // Shell files (.sh, .bash, or no extension and a bash/sh/zsh `#!` line) get shfmt and
@@ -25,6 +26,14 @@ const MAX_CHARS = 8000;
 
 const JS_EXT = new Set(['js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs', 'mts', 'cts']);
 const PRETTIER_EXT = new Set([...JS_EXT, 'json', 'md', 'yaml', 'yml', 'css', 'scss', 'html']);
+// Every type oxfmt's docs list. The standalone binary on PATH skips the Prettier-backed ones
+// (svelte, astro, mdx, handlebars, mjml) as unmatched; the npm package formats them.
+const OXFMT_EXT = new Set([
+    ...JS_EXT,
+    ...['json', 'jsonc', 'json5', 'babelrc', 'swcrc', 'yml', 'yaml', 'toml', 'md', 'markdown'],
+    ...['css', 'scss', 'less', 'pcss', 'postcss', 'graphql', 'gql', 'graphqls'],
+    ...['html', 'htm', 'xhtml', 'vue', 'svelte', 'astro', 'mdx', 'hbs', 'handlebars', 'mjml'],
+]);
 const BIOME_EXT = new Set([...JS_EXT, 'json', 'jsonc', 'css']);
 
 const SHELL_EXT = new Set(['sh', 'bash']);
@@ -84,6 +93,15 @@ function repoTool(root, tool, configs, repo, configured = false) {
     return repo.exists(bin) ? bin : null;
 }
 
+/**
+ * repoTool for oxfmt and oxlint, falling back to the one on PATH when
+ * the repo has a JSON config but no copy of its own: those binaries cannot load a TS config.
+ */
+function oxcTool(root, tool, configs, repo) {
+    const json = configs.filter(c => /\.jsonc?$/.test(c)).some(c => repo.exists(path.join(root, c)));
+    return repoTool(root, tool, configs, repo) || (json ? tool : null);
+}
+
 function formattersFor(file, root, repo = fsRepo) {
     if (!file) return [];
     if (shellOf(file, repo)) return [{ bin: 'shfmt', args: ['-w', file] }];
@@ -100,10 +118,10 @@ function formattersFor(file, root, repo = fsRepo) {
             return [{ bin: 'rustfmt', args: [file] }];
     }
     if (!root) return [];
-    const oxfmt = JS_EXT.has(ext) && repoTool(root, 'oxfmt', OXFMT_CONFIGS, repo);
+    const oxfmt = OXFMT_EXT.has(ext) && oxcTool(root, 'oxfmt', OXFMT_CONFIGS, repo);
     if (oxfmt) {
         // oxc's documented agent hook: oxlint's safe fixes, then oxfmt.
-        const oxlint = repoTool(root, 'oxlint', OXLINT_CONFIGS, repo);
+        const oxlint = JS_EXT.has(ext) && oxcTool(root, 'oxlint', OXLINT_CONFIGS, repo);
         return [
             ...(oxlint ? [{ bin: oxlint, args: ['--fix', '--no-error-on-unmatched-pattern', file] }] : []),
             { bin: oxfmt, args: ['--no-error-on-unmatched-pattern', file] },
@@ -146,7 +164,7 @@ function lintersFor(file, root, repo = fsRepo) {
         ? [{ bin: biome, args: ['lint', '--reporter=github', '--no-errors-on-unmatched', file], parse: parseGithub }]
         : [];
     if (!JS_EXT.has(extOf(file))) return biomeLint;
-    const oxlint = repoTool(root, 'oxlint', OXLINT_CONFIGS, repo);
+    const oxlint = oxcTool(root, 'oxlint', OXLINT_CONFIGS, repo);
     const eslint = repoTool(root, 'eslint', ESLINT_CONFIGS, repo, 'eslintConfig' in repo.readPackage(root));
     return [
         ...(oxlint

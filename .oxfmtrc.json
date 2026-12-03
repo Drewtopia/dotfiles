@@ -1,0 +1,7 @@
+{
+  "tabWidth": 4,
+  "singleQuote": true,
+  "arrowParens": "avoid",
+  "printWidth": 120,
+  "overrides": [{ "files": ["*.json", "*.yaml", "*.yml", "*.toml", "*.md"], "options": { "tabWidth": 2 } }]
+}
