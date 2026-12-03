@@ -30,6 +30,5 @@ sources = ["**/*", "../../dot_config/dcg/packs/**"]
 [tasks."lint:oxlint"]
 run = "oxlint"
 
-# depends with no path between them run in parallel, up to `jobs`.
 [tasks.check]
 depends = ["test:*", "lint:*"]
