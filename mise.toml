@@ -1,5 +1,4 @@
 # home/ is the chezmoi root, so this file is not deployed.
-min_version = "2026.12.0"
 
 [tools]
 chezmoi = "2.70.0"
@@ -10,16 +9,27 @@ betterleaks = "1.10.1"
 "aqua:oxc-project/oxc/oxlint" = "1.96.0"
 
 # Only tests that bring their own data run here; the other template and shell tests need a machine's chezmoi data.
-# Parallel scripts share the task's dir, so the hooks tests take a repo-root glob rather than their own dir.
+[tasks."test:dcg"]
+run = "node --test 'tests/*.test.js'"
+
+[tasks."test:op-vaults"]
+run = "bash tests/op-vaults.test.sh"
+
+[tasks."test:templates"]
+run = "bash tests/render-templates.test.sh"
+
+[tasks."test:settings-merge"]
+run = "bash tests/settings-merge.test.sh"
+
+[tasks."test:hooks"]
+dir = "home/dot_claude/hooks"
+run = "node --test 'tests/*.test.js'"
+sources = ["**/*", "../../dot_config/dcg/packs/**"]
+
 # oxlint's existing findings are warnings, which exit 0.
+[tasks."lint:oxlint"]
+run = "oxlint"
+
+# depends with no path between them run in parallel, up to `jobs`.
 [tasks.check]
-run = [
-  { parallel = [
-    "node --test 'tests/*.test.js'",
-    "bash tests/op-vaults.test.sh",
-    "bash tests/render-templates.test.sh",
-    "bash tests/settings-merge.test.sh",
-    "node --test 'home/dot_claude/hooks/tests/*.test.js'",
-    "oxlint",
-  ] },
-]
+depends = ["test:*", "lint:*"]
