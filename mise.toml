@@ -40,12 +40,15 @@ sources = ["**/*", "../../dot_config/dcg/packs/**"]
 run = "oxlint"
 
 # shfmt picks the shell scripts out of the tracked files, by ending or `#!` line, and skips the
-# ones .editorconfig marks `ignore`. Templates ending .tmpl are not shell to it.
+# ones .editorconfig marks `ignore`. Templates ending .tmpl are not shell to it. pipefail, so a
+# failure while listing the scripts fails the task.
 [tasks."lint:shellcheck"]
+shell = "bash -o pipefail -c"
 run = "git ls-files -z | xargs -0 shfmt --apply-ignore -f=0 | xargs -0 shellcheck --severity=warning"
 
-# git-commit-precheck.sh is not in shfmt's format yet.
+# git-commit-precheck.sh has not been formatted yet; drop its pathspec once it has.
 [tasks."lint:shfmt"]
+shell = "bash -o pipefail -c"
 run = "git ls-files -z ':!home/dot_claude/hooks/executable_git-commit-precheck.sh' | xargs -0 shfmt --apply-ignore -f=0 | xargs -0 shfmt -d"
 
 [tasks.check]
