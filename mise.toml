@@ -1,0 +1,38 @@
+# home/ is the chezmoi root, so this file is not deployed.
+
+[tools]
+chezmoi = "2.70.0"
+node = "24"
+jq = "1.7.1"
+betterleaks = "1.10.1"
+"github:Dicklesworthstone/destructive_command_guard" = "0.17.2"
+"aqua:oxc-project/oxc/oxlint" = "1.96.0"
+
+[settings]
+# A passing task prints one line; a failing one prints everything it printed.
+task.output = "summary"
+
+# Only tests that bring their own data run here; the other template and shell tests need a machine's chezmoi data.
+[tasks."test:dcg"]
+run = "node --test 'tests/*.test.js'"
+
+[tasks."test:op-vaults"]
+run = "bash tests/op-vaults.test.sh"
+
+[tasks."test:templates"]
+run = "bash tests/render-templates.test.sh"
+
+[tasks."test:settings-merge"]
+run = "bash tests/settings-merge.test.sh"
+
+[tasks."test:hooks"]
+dir = "home/dot_claude/hooks"
+run = "node --test 'tests/*.test.js'"
+sources = ["**/*", "../../dot_config/dcg/packs/**"]
+
+# oxlint's existing findings are warnings, which exit 0.
+[tasks."lint:oxlint"]
+run = "oxlint"
+
+[tasks.check]
+depends = ["test:*", "lint:*"]

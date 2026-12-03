@@ -17,24 +17,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
+      - uses: jdx/mise-action@v5
         with:
-          mise_toml: |
-            [tools]
-            chezmoi = "2.70.0"
-            node = "24"
-            jq = "1.7.1"
-            gitleaks = "8.28.0"
-            "github:Dicklesworthstone/destructive_command_guard" = "0.16.0"
-      # Only tests that bring their own data run here; the other template and shell tests need a machine's chezmoi data.
-      - name: dcg policy
-        run: node --test 'tests/*.test.js'
-      - name: 1Password vaults
-        run: bash tests/op-vaults.test.sh
-      - name: Templates render
-        run: bash tests/render-templates.test.sh
-      - name: Claude settings merge runs
-        run: bash tests/settings-merge.test.sh
-      - name: Claude hooks
-        working-directory: home/dot_claude/hooks
-        run: node --test 'tests/*.test.js'
+          version: 2026.12.1
+      # Tools and steps live in mise.toml, so CI runs what `mise run check` runs locally.
+      - run: mise run check
+        env:
+          # chezmoi's gitHub* template functions read it; unauthenticated calls hit the runner IP's rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
