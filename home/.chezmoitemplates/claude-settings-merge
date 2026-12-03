@@ -280,7 +280,7 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
           },
           {
             "type": "command",
-            "command": "[ -n \"$CLAUDE_ENV_FILE\" ] && command -v mise >/dev/null && echo \"eval \\\"\\$(mise hook-env -s ${SHELL##*/})\\\"\" >> \"$CLAUDE_ENV_FILE\"; true"
+            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/session-start-mise-env.sh\""
           }
         ]
       }
