@@ -283,6 +283,16 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
             "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/session-start-mise-env.sh\""
           }
         ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/cross-check/scripts/startup-check.sh\"; [ ! -f \"$f\" ] || bash \"$f\"",
+            "timeout": 15
+          }
+        ]
       }
 {{- end }}
     ]
