@@ -7,23 +7,28 @@ jq = "1.7.1"
 betterleaks = "1.10.1"
 "github:Dicklesworthstone/destructive_command_guard" = "0.17.2"
 "aqua:oxc-project/oxc/oxlint" = "1.96.0"
+"aqua:koalaman/shellcheck" = "0.11.0"
+"aqua:mvdan/sh" = "3.15.0"
 
 [settings]
 # A passing task prints one line; a failing one prints everything it printed.
 task.output = "summary"
 
-# Only tests that bring their own data run here; the other template and shell tests need a machine's chezmoi data.
 [tasks."test:dcg"]
 run = "node --test 'tests/*.test.js'"
 
-[tasks."test:op-vaults"]
-run = "bash tests/op-vaults.test.sh"
-
-[tasks."test:templates"]
-run = "bash tests/render-templates.test.sh"
-
-[tasks."test:settings-merge"]
-run = "bash tests/settings-merge.test.sh"
+# Every tests/*.test.sh runs, so a new one needs no entry here. agent-shell is left out: it reads
+# the machine's own chezmoi data and needs zsh.
+[tasks."test:shell"]
+run = '''
+rc=0
+for t in tests/*.test.sh; do
+  [ "$t" = tests/agent-shell.test.sh ] && continue
+  echo "--- $t"
+  bash "$t" || rc=1
+done
+exit $rc
+'''
 
 [tasks."test:hooks"]
 dir = "home/dot_claude/hooks"
@@ -33,6 +38,15 @@ sources = ["**/*", "../../dot_config/dcg/packs/**"]
 # oxlint's existing findings are warnings, which exit 0.
 [tasks."lint:oxlint"]
 run = "oxlint"
+
+# shfmt picks the shell scripts out of the tracked files, by ending or `#!` line, and skips the
+# ones .editorconfig marks `ignore`. Templates ending .tmpl are not shell to it.
+[tasks."lint:shellcheck"]
+run = "git ls-files -z | xargs -0 shfmt --apply-ignore -f=0 | xargs -0 shellcheck --severity=warning"
+
+# git-commit-precheck.sh is not in shfmt's format yet.
+[tasks."lint:shfmt"]
+run = "git ls-files -z ':!home/dot_claude/hooks/executable_git-commit-precheck.sh' | xargs -0 shfmt --apply-ignore -f=0 | xargs -0 shfmt -d"
 
 [tasks.check]
 depends = ["test:*", "lint:*"]
