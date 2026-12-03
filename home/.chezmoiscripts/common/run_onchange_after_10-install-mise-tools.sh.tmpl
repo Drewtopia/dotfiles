@@ -15,7 +15,8 @@ fi
 # Install mise tools
 if command -v mise >/dev/null 2>&1; then
     if command -v gh >/dev/null 2>&1; then
-        export GITHUB_TOKEN="$(gh auth token 2>/dev/null)" || true
+        GITHUB_TOKEN="$(gh auth token 2>/dev/null)" || true
+        export GITHUB_TOKEN
     fi
     echo "📦 Installing mise tools..."
     # Consolidate mise XDG dirs under ~/.mise before install
