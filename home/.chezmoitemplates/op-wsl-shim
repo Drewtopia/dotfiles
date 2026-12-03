@@ -27,20 +27,22 @@ find_op_exe() {
     localappdata=$(cd /mnt/c && /mnt/c/Windows/System32/cmd.exe /d /c 'echo %LOCALAPPDATA%' 2>/dev/null) || return 0
     localappdata=$(wslpath -u "${localappdata%$'\r'}") || return 0
     for f in "$localappdata"/Microsoft/WinGet/Packages/AgileBits.1Password.CLI_*/op.exe; do
-        [ -f "$f" ] && { printf '%s\n' "$f"; return 0; }
+        [ -f "$f" ] && {
+            printf '%s\n' "$f"; return 0
+        }
     done
     return 0
 }
 
 OP_EXE=""
-read -r OP_EXE 2>/dev/null < "$CACHE_FILE" || true
+read -r OP_EXE 2>/dev/null <"$CACHE_FILE" || true
 
 # WinGet relocates the package on upgrade or reinstall. Re-resolve rather than fail.
 if [ -z "$OP_EXE" ] || [ ! -f "$OP_EXE" ]; then
     OP_EXE=$(find_op_exe)
     if [ -n "$OP_EXE" ]; then
         mkdir -p "${CACHE_FILE%/*}"
-        printf '%s\n' "$OP_EXE" > "$CACHE_FILE"
+        printf '%s\n' "$OP_EXE" >"$CACHE_FILE"
     fi
 fi
 
