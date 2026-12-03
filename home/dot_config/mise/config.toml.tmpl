@@ -126,7 +126,7 @@ atuin = "latest"
 {{ end -}}
 # fj (forgejo-cli) releases live on Codeberg, so its github-style backend is forgejo:.
 {{ if eq .chezmoi.os "darwin" -}}
-# NOTE: forgejo-cli publishes no macOS binaries (linux and windows/amd64 only).
+# NOTE: forgejo-cli publishes no macOS binaries (linux amd64/arm64 and windows amd64 only).
 "cargo:forgejo-cli" = "latest"
 {{ else -}}
 "forgejo:forgejo-contrib/forgejo-cli" = "latest"
