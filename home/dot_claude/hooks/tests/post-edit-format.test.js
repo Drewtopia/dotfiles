@@ -25,6 +25,36 @@ test('the repo config picks the formatter, run from its own node_modules', () =>
     }
 });
 
+test('an oxc JSON config without a node_modules copy runs oxlint --fix and oxfmt from PATH', () => {
+    const got = fmt.formattersFor('a.ts', '/r', repo(['.oxfmtrc.json', '.oxlintrc.jsonc']));
+    assert.deepEqual(
+        got.map(f => [f.bin, f.args]),
+        [
+            ['oxlint', ['--fix', '--no-error-on-unmatched-pattern', 'a.ts']],
+            ['oxfmt', ['--no-error-on-unmatched-pattern', 'a.ts']],
+        ],
+    );
+    assert.deepEqual(bins(fmt.lintersFor('a.ts', '/r', repo(['.oxlintrc.json']))), ['oxlint']);
+});
+
+test('a repo with its own oxfmt keeps running that copy', () => {
+    assert.deepEqual(bins(fmt.formattersFor('a.json', '/r', repo(['.oxfmtrc.json', bin('oxfmt')]))), [bin('oxfmt')]);
+});
+
+test('an oxc TypeScript config without a node_modules copy runs nothing: the PATH binaries cannot load it', () => {
+    assert.deepEqual(fmt.formattersFor('a.ts', '/r', repo(['oxfmt.config.ts', 'oxlint.config.ts'])), []);
+    assert.deepEqual(fmt.lintersFor('a.ts', '/r', repo(['oxlint.config.mts'])), []);
+});
+
+test('oxfmt is offered every type it formats; oxlint --fix only the scripts it lints', () => {
+    const r = repo(['.oxfmtrc.json', '.oxlintrc.json']);
+    const types = ['json', 'jsonc', 'json5', 'yml', 'yaml', 'toml', 'md', 'css', 'scss', 'less', 'html', 'vue', 'graphql'];
+    for (const file of [...types, 'mdx', 'svelte'].map(e => `a.${e}`)) {
+        assert.deepEqual(bins(fmt.formattersFor(file, '/r', r)), ['oxfmt'], file);
+        assert.deepEqual(fmt.lintersFor(file, '/r', r), [], file);
+    }
+});
+
 test('a "prettier" key in package.json counts as prettier config', () => {
     const got = fmt.formattersFor('a.ts', '/r', repo([bin('prettier')], { prettier: {} }));
     assert.deepEqual(bins(got), [bin('prettier')]);
@@ -40,7 +70,7 @@ test('no formatter without a config, an installed binary, or a git root', () => 
     assert.deepEqual(fmt.formattersFor('a.ts', '/r', repo([bin('prettier')])), []);
     assert.deepEqual(fmt.formattersFor('a.ts', '/r', repo(['.prettierrc'])), []);
     assert.deepEqual(fmt.formattersFor('a.ts', '', repo(['.prettierrc', bin('prettier')])), []);
-    assert.deepEqual(fmt.formattersFor('notes.md', '/r', repo(['.oxfmtrc.json', bin('oxfmt')])), []);
+    assert.deepEqual(fmt.formattersFor('a.ts', '/r', repo([bin('oxfmt'), bin('oxlint')])), []);
 });
 
 test('the repo config picks the linters', () => {
