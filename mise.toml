@@ -1,0 +1,23 @@
+# Repo tools and checks. home/ is the chezmoi root, so this file is not deployed.
+min_version = "2026.12.0"
+
+[tools]
+chezmoi = "2.70.0"
+node = "24"
+jq = "1.7.1"
+betterleaks = "1.10.1"
+"github:Dicklesworthstone/destructive_command_guard" = "0.17.2"
+"aqua:oxc-project/oxc/oxlint" = "1.96.0"
+
+# Only tests that bring their own data run here; the other template and shell tests need a machine's chezmoi data.
+[tasks.check]
+run = [
+  { parallel = [
+    "node --test 'tests/*.test.js'",
+    "bash tests/op-vaults.test.sh",
+    "bash tests/render-templates.test.sh",
+    "bash tests/settings-merge.test.sh",
+    "node --test 'home/dot_claude/hooks/tests/*.test.js'",
+    "oxlint",
+  ] },
+]
