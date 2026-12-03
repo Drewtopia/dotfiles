@@ -124,6 +124,13 @@ atuin = "latest"
 # NOTE: tokei publishes no binaries after 12.1.2; aqua rejects later versions as cargo-only.
 "cargo:tokei" = "latest"
 {{ end -}}
+# fj (forgejo-cli) releases live on Codeberg, so its github-style backend is forgejo:.
+{{ if eq .chezmoi.os "darwin" -}}
+# NOTE: forgejo-cli publishes no macOS binaries (linux and windows/amd64 only).
+"cargo:forgejo-cli" = "latest"
+{{ else -}}
+"forgejo:forgejo-contrib/forgejo-cli" = "latest"
+{{ end -}}
 
 {{ if not (or (eq .chezmoi.os "windows") (and (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64"))) -}}
 # jless ships binaries for macOS and linux/amd64 only
