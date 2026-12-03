@@ -82,7 +82,7 @@ url_org() {
 # Prints the Azure DevOps org for az args $@: the URL in --org or --organization, else
 # `az devops configure`'s default.
 ado_org() {
-  local a prev= v=
+  local a prev='' v=
   for a in "$@"; do
     case $prev in --org | --organization) v=$a ;; esac
     case $a in --org=* | --organization=*) v=${a#*=} ;; esac
@@ -163,8 +163,8 @@ resource_for() {
 
 # Splits az rest's args: REST_RES is the --resource (else the URI host's), REST_KEEP the rest.
 parse_rest() {
-  local a uri= prev= skip=0
-  REST_RES= REST_URI=
+  local a uri='' prev='' skip=0
+  REST_RES='' REST_URI=
   REST_KEEP=()
   for a in "$@"; do
     if ((skip)); then
