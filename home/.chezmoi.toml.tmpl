@@ -172,8 +172,16 @@ encryption = "age"
     PATH = '{{ $miseShims }};{{ $miseBin }};{{ join ";" $cleanPathParts }}'
 {{- else }}
 {{/*  ~/.local/bin explicitly: install.sh runs init by full path, and a fresh Linux
-      login shell has no ~/.local/bin on PATH yet. It holds the WSL op shim. */}}
-    PATH = "{{ $mise_dir }}/shims:{{ .chezmoi.homeDir }}/.local/bin:{{ env "PATH" }}"
+      login shell has no ~/.local/bin on PATH yet. It holds the WSL op shim.
+      env "PATH" is the PATH the previous init saved, so keep each entry once or
+      every init prepends these two again. */}}
+{{-   $pathParts := list (printf "%s/shims" $mise_dir) (printf "%s/.local/bin" .chezmoi.homeDir) -}}
+{{-   range $part := splitList ":" (env "PATH") -}}
+{{-     if and $part (not (has $part $pathParts)) -}}
+{{-       $pathParts = append $pathParts $part -}}
+{{-     end -}}
+{{-   end }}
+    PATH = "{{ join ":" $pathParts }}"
 {{- end }}
 
 [data]
