@@ -1,8 +1,8 @@
 # chezmoi:template:left-delimiter="<%" right-delimiter="%>"
 # Angle-percent delimiters: worktrunk's double braces and TOML's double brackets collide with the defaults.
 # Per-project hooks belong in each repo's .config/wt.toml, not here.
-# The Mac keeps every repo and worktree under ~/repos; other machines move there
-# in Drewtopia/hub#148, until then ~/dev.
+# The Mac keeps every repo and worktree under ~/repos; other machines use ~/dev
+# until they move.
 worktree-path = "<% if eq .chezmoi.os "darwin" %>~/repos<% else %>~/dev<% end %>/worktrees/{{ remote_repo }}/{{ branch | sanitize }}"
 
 [list]
