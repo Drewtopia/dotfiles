@@ -1,7 +1,9 @@
 # chezmoi:template:left-delimiter="<%" right-delimiter="%>"
 # Angle-percent delimiters: worktrunk's double braces and TOML's double brackets collide with the defaults.
 # Per-project hooks belong in each repo's .config/wt.toml, not here.
-worktree-path = "~/dev/worktrees/{{ remote_repo }}/{{ branch | sanitize }}"
+# The Mac keeps every repo and worktree under ~/repos; other machines use ~/dev
+# until they move.
+worktree-path = "<% if eq .chezmoi.os "darwin" %>~/repos<% else %>~/dev<% end %>/worktrees/{{ remote_repo }}/{{ branch | sanitize }}"
 
 [list]
 # `summary` renders no column unless `full` is on: both gate on this flag.

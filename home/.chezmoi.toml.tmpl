@@ -117,7 +117,7 @@
 {{- end -}}
 {{/* The one condition relocation scripts gate on; implies work and windows. */}}
 {{- $relocated := ne $tools_root .chezmoi.homeDir -}}
-{{- $dev_root := printf "%s/dev" $tools_root -}}
+{{- $dev_root := printf "%s/%s" $tools_root (ternary "repos" "dev" (eq .chezmoi.os "darwin")) -}}
 
 {{/* mise data dir — always use .mise for easy access (see mise.jdx.dev/how-i-use-mise) */}}
 {{- $mise_dir := printf "%s/.mise" $tools_root -}}
