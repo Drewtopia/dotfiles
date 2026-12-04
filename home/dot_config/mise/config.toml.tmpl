@@ -164,9 +164,9 @@ activate_aggressive = true
 # repos cloned there later. Only my own repos live there; anything else gets
 # a per-file `mise trust`. Global-only, so a repo can't set it for itself.
 trusted_config_paths = [
-    '{{ joinPath .chezmoi.homeDir "Developer" }}',
     '{{ joinPath .chezmoi.homeDir "dev" }}',
     '{{ joinPath .chezmoi.homeDir "repos" "drew" }}',
+    '{{ joinPath .chezmoi.homeDir "repos" "worktrees" }}',
 ]
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
 

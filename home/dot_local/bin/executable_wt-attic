@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the untracked and gitignored files a worktree removal would lose into
-# ~/dev/worktree-salvage/<repo>/<branch>-<time>/ before worktrunk's pre-remove lets it go.
+# ~/repos/worktrees/.salvage/<repo>/<branch>-<time>/ before worktrunk's pre-remove lets it go.
 # Skipped: build output and dependency dirs, Playwright session caches (cookies), the
 # per-worktree generated worktree-ports.toml, and files byte-identical to the primary
 # checkout's copy (the .worktreeinclude copies).
@@ -39,7 +39,7 @@ fi
 branch=$(git -C "$wt" branch --show-current)
 # Detached HEAD (T3 worktrees) has no branch: name the folder after the worktree instead.
 name=${branch:-$(basename "$wt")}
-dest="$HOME/dev/worktree-salvage/$(basename "$main")/${name//\//-}-$(date +%Y%m%d-%H%M%S)"
+dest="$HOME/repos/worktrees/.salvage/$(basename "$main")/${name//\//-}-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$dest"
 chmod 700 "${dest%/*/*}"
 printf 'repo=%s\nbranch=%s\nworktree=%s\n' "$main" "$branch" "$wt" >"$dest/.wt-attic"
