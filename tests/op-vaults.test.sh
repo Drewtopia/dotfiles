@@ -79,5 +79,28 @@ while read -r class key_vault token_vault; do
   fi
 done <<<"$classes"
 
+# Only darwin personal machines get the fnox `agent` profile: op as the service account, its token
+# read from the Keychain and never exported by shell integration.
+agent_want='{"op":{"type":"1password","vault":"Dev","token":{"secret":"OP_SERVICE_ACCOUNT_TOKEN"}},
+  "keychain":{"type":"keychain","service":"fnox"},
+  "secret":{"provider":"keychain","value":"OP_SERVICE_ACCOUNT_TOKEN","env":"exec"}}'
+for case in 'personal darwin yes' 'personal linux no' 'work darwin no' 'ephemeral darwin no'; do
+  read -r class os want <<<"$case"
+  data=$(jq -c --arg c "$class" --arg os "$os" \
+    '.personal = ($c == "personal") | .work = ($c == "work") | .ephemeral = ($c == "ephemeral")
+     | .opVault = (if $c == "work" then "Employee" else "Private" end) | .is_wsl = false | .chezmoi.os = $os' \
+    "$repo/tests/fixtures/ci-data.json") || exit 1
+  PATH="$tmp/bin:$PATH" chezmoi --config "$tmp/empty.toml" --source "$repo" execute-template \
+    --override-data "$data" <"$repo/home/dot_config/fnox/config.toml.tmpl" >"$tmp/fnox.toml" || exit 1
+  got=$(chezmoi --config "$tmp/empty.toml" execute-template "{{ include \"$tmp/fnox.toml\" | fromToml | toJson }}" |
+    jq -cS '.profiles.agent | if . then {op: .providers.op, keychain: .providers.keychain,
+      secret: .secrets.OP_SERVICE_ACCOUNT_TOKEN} else null end')
+  [ "$want" = yes ] && exp=$(jq -cS . <<<"$agent_want") || exp=null
+  if [ "$got" != "$exp" ]; then
+    echo "FAIL - fnox agent profile ($class, $os): got $got, want $exp"
+    fails=$((fails + 1))
+  fi
+done
+
 echo "op-vaults: failed $fails"
 [ "$fails" -eq 0 ]
