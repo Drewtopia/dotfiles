@@ -24,8 +24,8 @@ Vocabulary for this dotfiles repo. Use these terms exactly in code, commits, com
 
 ## Secrets
 
-- **machine-class vault** — The 1Password vault a machine reads keys and `Identity` from, exposed as the `.opVault` template data value: `Private` on personal machines, `Employee` on work machines, empty on ephemeral ones (which make no `op` calls). Tokens on personal machines come from the **`Dev` vault** instead, through the `op-token-vault` partial.
+- **machine-class vault** — The 1Password vault in the `.opVault` template value that keys and `Identity` come from.
 
-- **`Dev` vault** — The 1Password vault that holds only API tokens that can be rotated in minutes. Personal machines read tokens from it (`op-token-vault`, and fnox's `op` provider); keys and personal items never move into it. The **service account** can read it and nothing else.
+- **`Dev` vault** — The 1Password vault personal machines read API tokens from, through the `op-token-vault` partial.
 
-- **service account** — The 1Password service account `Agents`, read-only on the **`Dev` vault**, used by agent sessions only so `op` never waits on the 1Password app. Its token lives in the macOS Keychain (service `fnox`, account `OP_SERVICE_ACCOUNT_TOKEN`). fnox's `agent` profile, selected by `FNOX_PROFILE=agent`, hands it to `op`; Drew's shells and `chezmoi apply` keep using the app.
+- **service account** — The read-only 1Password identity that fnox's `agent` profile uses for `op`.

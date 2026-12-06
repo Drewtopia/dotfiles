@@ -32,7 +32,7 @@ type = "1password"
 vault = "{{ template "op-token-vault" . }}"
 {{- if and .personal (eq .chezmoi.os "darwin") }}
 
-# Agent sessions set FNOX_PROFILE=agent, so op runs as the read-only `Agents` service account
+# Agent sessions set FNOX_PROFILE=agent, so op runs as the read-only service account
 # and never waits on the 1Password app. The token stays in the Keychain: fnox reads it per call,
 # and env = "exec" keeps it out of shell integration and `fnox export`.
 [profiles.agent.providers.keychain]
