@@ -31,21 +31,6 @@ check 'agent: unmatched glob runs' 0 'ran *.nomatch' 1 'echo ran *.nomatch'
 check 'default: echo === x still fails' nonzero 'not found' '' 'echo === x'
 check 'default: unmatched glob still aborts' nonzero 'no matches found' '' 'echo ran *.nomatch'
 
-# Darwin personal machines put every agent on fnox's `agent` profile; other shells keep the default.
-if [ "$(chezmoi execute-template '{{ and .personal (eq .chezmoi.os "darwin") }}')" = true ]; then
-  for marker in CLAUDECODE=1 CODEX_THREAD_ID=t T3CODE_THREAD_ID=t ''; do
-    want=agent
-    [ -z "$marker" ] && want=''
-    got=$(env -i HOME="$tmp" PATH="$PATH" ${marker:+"$marker"} zsh -c 'printf %s "$FNOX_PROFILE"')
-    if [ "$got" = "$want" ]; then
-      echo "ok   - FNOX_PROFILE '${want}' with ${marker:-no agent marker}"
-    else
-      echo "FAIL - FNOX_PROFILE '$got' with ${marker:-no agent marker}, want '$want'"
-      fails=$((fails + 1))
-    fi
-  done
-fi
-
 [ "$fails" -eq 0 ] && echo "all passed" || {
   echo "$fails failed"; exit 1
 }

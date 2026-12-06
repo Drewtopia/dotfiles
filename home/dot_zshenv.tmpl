@@ -92,14 +92,5 @@ if [[ -n "$CLAUDECODE" ]]; then
     setopt no_equals
     unsetopt nomatch
 fi
-{{- if and .personal (eq .chezmoi.os "darwin") }}
-
-# Agents' commands use fnox's `agent` profile, so op runs as the read-only service account.
-# Claude Code sets CLAUDECODE, Codex sets CODEX_THREAD_ID, and T3 Code sets T3CODE_THREAD_ID
-# in every agent it starts.
-if [[ -n "$CLAUDECODE$CODEX_THREAD_ID$T3CODE_THREAD_ID" ]]; then
-    export FNOX_PROFILE=agent
-fi
-{{- end }}
 
 [[ -f "${HOME}/.zshenv.local" ]] && source "${HOME}/.zshenv.local"
