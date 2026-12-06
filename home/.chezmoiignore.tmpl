@@ -58,6 +58,11 @@ Library
 .local/bin/orca-*
 {{ end }}
 
+# Codex's config gets FNOX_PROFILE=agent, the same machines as fnox's `agent` profile.
+{{ if not (and .personal (eq .chezmoi.os "darwin")) }}
+.codex/config.toml
+{{ end }}
+
 # Work-only encrypted files: skipped off work machines and until the age key is restored.
 {{ if or (not .work) (not (stat (joinPath .chezmoi.homeDir ".config/chezmoi/key.txt"))) }}
 .config/worktrunk/work.toml

@@ -21,3 +21,11 @@ Vocabulary for this dotfiles repo. Use these terms exactly in code, commits, com
 - **relocated** — A machine that relocates dev tooling out of `$HOME` into a whitelisted `tools_root`, because endpoint security blocks executing binaries from the user profile. Exposed as the `.relocated` template data flag, computed once in `.chezmoi.toml.tmpl` as `tools_root != homeDir`; true only on work Windows where a `dev_folder` was supplied, so it implies both `work` and `windows`. Every relocation script and template gates on `.relocated` rather than re-deriving the `tools_root != homeDir` comparison.
 
 - **Relocate** — The shared relocation module (`.chezmoitemplates/windows-relocation`). Interface: `Relocate -Src -Dst -Kind {Junction|SymbolicLink}`. Migrates a directory's contents into a whitelisted target, then replaces the original path with a reparse point. Idempotent; aborts before linking if any data would be left behind. Two adapters (junction, symbolic link) sit behind the one interface.
+
+## Secrets
+
+- **machine-class vault** — The 1Password vault in the `.opVault` template value that keys and `Identity` come from.
+
+- **`Dev` vault** — The 1Password vault personal machines read API tokens from, through the `op-token-vault` partial.
+
+- **service account** — The read-only 1Password identity that fnox's `agent` profile uses for `op`.
