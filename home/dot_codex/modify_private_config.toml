@@ -1,0 +1,22 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Codex rewrites this file, so chezmoi edits one line of it as text, keeping other tools'
+       comment markers: Codex's shell commands get FNOX_PROFILE=agent, so op runs as the
+       read-only service account. Darwin personal only (.chezmoiignore.tmpl). */ -}}
+{{- $s := .chezmoi.stdin -}}
+{{- $line := `FNOX_PROFILE = "agent"` -}}
+{{- $set := dig "shell_environment_policy" "set" dict (fromToml $s) -}}
+{{- $header := `(?m)^\[shell_environment_policy\.set\][ \t]*(#.*)?$` -}}
+{{- if eq (get $set "FNOX_PROFILE" | toString) "agent" -}}
+{{- else if hasKey $set "FNOX_PROFILE" -}}
+{{-   $s = regexReplaceAll `(?m)^FNOX_PROFILE[ \t]*=.*$` $s $line -}}
+{{- else if regexMatch $header $s -}}
+{{-   $s = regexReplaceAll $header $s (printf "${0}\n%s" $line) -}}
+{{- else if hasKey (dig "shell_environment_policy" dict (fromToml $s)) "set" -}}
+{{-   fail "~/.codex/config.toml: shell_environment_policy.set is not a [table]; add FNOX_PROFILE = \"agent\" to it by hand" -}}
+{{- else -}}
+{{-   $s = printf "%s%s[shell_environment_policy.set]\n%s\n" $s (ternary "" "\n" (or (eq $s "") (hasSuffix "\n" $s))) $line -}}
+{{- end -}}
+{{- if ne (dig "shell_environment_policy" "set" "FNOX_PROFILE" "" (fromToml $s) | toString) "agent" -}}
+{{-   fail "~/.codex/config.toml: could not set FNOX_PROFILE" -}}
+{{- end -}}
+{{- $s -}}
