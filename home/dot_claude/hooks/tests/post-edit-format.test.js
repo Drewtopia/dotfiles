@@ -48,7 +48,21 @@ test('an oxc TypeScript config without a node_modules copy runs nothing: the PAT
 
 test('oxfmt is offered every type it formats; oxlint --fix only the scripts it lints', () => {
     const r = repo(['.oxfmtrc.json', '.oxlintrc.json']);
-    const types = ['json', 'jsonc', 'json5', 'yml', 'yaml', 'toml', 'md', 'css', 'scss', 'less', 'html', 'vue', 'graphql'];
+    const types = [
+        'json',
+        'jsonc',
+        'json5',
+        'yml',
+        'yaml',
+        'toml',
+        'md',
+        'css',
+        'scss',
+        'less',
+        'html',
+        'vue',
+        'graphql',
+    ];
     for (const file of [...types, 'mdx', 'svelte'].map(e => `a.${e}`)) {
         assert.deepEqual(bins(fmt.formattersFor(file, '/r', r)), ['oxfmt'], file);
         assert.deepEqual(fmt.lintersFor(file, '/r', r), [], file);
@@ -58,7 +72,11 @@ test('oxfmt is offered every type it formats; oxlint --fix only the scripts it l
 test('a "prettier" key in package.json counts as prettier config', () => {
     const got = fmt.formattersFor('a.ts', '/r', repo([bin('prettier')], { prettier: {} }));
     assert.deepEqual(bins(got), [bin('prettier')]);
-    const yaml = fmt.formattersFor('a.ts', '/r', repo([bin('prettier')], {}, { 'package.yaml': 'name: x\nprettier:\n  semi: false\n' }));
+    const yaml = fmt.formattersFor(
+        'a.ts',
+        '/r',
+        repo([bin('prettier')], {}, { 'package.yaml': 'name: x\nprettier:\n  semi: false\n' }),
+    );
     assert.deepEqual(bins(yaml), [bin('prettier')]);
 });
 
@@ -124,7 +142,9 @@ test('shell files are linted by shellcheck on PATH, with or without a repo', () 
         const [l] = fmt.lintersFor('run.sh', root, repo([]));
         assert.equal(l.bin, 'shellcheck');
         assert.deepEqual(
-            l.parse('run.sh:3:5: warning: Quote this. [SC2086]\nrun.sh:9:1: note: Ok [SC2148]\nrun.sh:12:2: error: Bad [SC1073]'),
+            l.parse(
+                'run.sh:3:5: warning: Quote this. [SC2086]\nrun.sh:9:1: note: Ok [SC2148]\nrun.sh:12:2: error: Bad [SC1073]',
+            ),
             [
                 { line: 3, text: 'run.sh:3:5: warning: Quote this. [SC2086]' },
                 { line: 12, text: 'run.sh:12:2: error: Bad [SC1073]' },
@@ -154,14 +174,20 @@ const lintRepo = status => {
         repoRoot: () => '/r',
         spawn: (cmd, args) => {
             calls.push(cmd.replace(/^\/r\//, ''));
-            return cmd.endsWith('oxlint') ? { status, stdout: 'a.ts:1:1: error no-debugger', stderr: '' } : { status: 0 };
+            return cmd.endsWith('oxlint')
+                ? { status, stdout: 'a.ts:1:1: error no-debugger', stderr: '' }
+                : { status: 0 };
         },
     };
     return { deps, calls };
 };
 
-test('with oxfmt and oxlint, the formatters are oxc\'s documented oxlint --fix then oxfmt', () => {
-    const got = fmt.formattersFor('a.ts', '/r', repo(['.oxfmtrc.json', bin('oxfmt'), 'oxlint.config.ts', bin('oxlint')]));
+test("with oxfmt and oxlint, the formatters are oxc's documented oxlint --fix then oxfmt", () => {
+    const got = fmt.formattersFor(
+        'a.ts',
+        '/r',
+        repo(['.oxfmtrc.json', bin('oxfmt'), 'oxlint.config.ts', bin('oxlint')]),
+    );
     assert.deepEqual(
         got.map(f => [f.bin.replace(/^\/r\//, ''), f.args]),
         [
@@ -210,7 +236,13 @@ const ESLINT_OUT = JSON.stringify([
         ],
     },
 ]);
-const changedRepo = ({ tracked = true, diff = '@@ -4,0 +5,2 @@\n+x\n+y', oxlint = OXLINT_OUT, status, eslint } = {}) => ({
+const changedRepo = ({
+    tracked = true,
+    diff = '@@ -4,0 +5,2 @@\n+x\n+y',
+    oxlint = OXLINT_OUT,
+    status,
+    eslint,
+} = {}) => ({
     ...repo(['oxlint.config.ts', bin('oxlint'), ...(eslint ? ['eslint.config.js', bin('eslint')] : [])]),
     repoRoot: () => '/r',
     git: args => (args.includes('ls-files') ? (tracked ? 'a.ts' : '') : args.includes('diff') ? diff : ''),
@@ -368,7 +400,9 @@ test('a missing tool is named beside lint errors that block', () => {
         ...repo([]),
         git: () => '',
         spawn: cmd =>
-            cmd === 'shellcheck' ? { status: 1, stdout: 'run.sh:3:5: error: Bad [SC1073]', stderr: '' } : missing(['shfmt'])(cmd),
+            cmd === 'shellcheck'
+                ? { status: 1, stdout: 'run.sh:3:5: error: Bad [SC1073]', stderr: '' }
+                : missing(['shfmt'])(cmd),
     });
     assert.equal(res.exitCode, 2);
     assert.match(res.stderr, /SC1073/);

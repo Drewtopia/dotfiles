@@ -21,14 +21,7 @@ const PUSHES = [
     'git -C /repo push',
     'FOO=bar git push',
 ];
-const NON_PUSHES = [
-    'git status',
-    'npm test',
-    'git pushd',
-    'pushing',
-    'rg "git push" docs',
-    `atuin search 'git push'`,
-];
+const NON_PUSHES = ['git status', 'npm test', 'git pushd', 'pushing', 'rg "git push" docs', `atuin search 'git push'`];
 
 // A push is checked against commit-check; anything else never reaches it.
 const checked = cmd => {
@@ -46,10 +39,7 @@ test('repo-local config wins (no --config passed)', () => {
 });
 test('no repo config + global present -> --config global', () => {
     const exists = p => p === '/g.toml';
-    assert.deepEqual(configArgs('/repo', { exists, global: '/g.toml' }), [
-        '--config',
-        '/g.toml',
-    ]);
+    assert.deepEqual(configArgs('/repo', { exists, global: '/g.toml' }), ['--config', '/g.toml']);
 });
 test('neither config present -> no flags (commit-check defaults)', () => {
     assert.deepEqual(configArgs('/repo', { exists: () => false, global: '/g.toml' }), []);
@@ -82,10 +72,7 @@ test('valid branch (commit-check ok) allowed', () => {
 });
 
 test('commit-check unavailable degrades to allow', () => {
-    assert.equal(
-        run(input('git push'), deps({ check: () => ({ unavailable: true }) })).exitCode,
-        0,
-    );
+    assert.equal(run(input('git push'), deps({ check: () => ({ unavailable: true }) })).exitCode, 0);
 });
 
 test('invalid branch (commit-check fail) blocks with detail + branch name', () => {

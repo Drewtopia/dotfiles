@@ -8,20 +8,38 @@ const input = { tool_name: 'Bash', tool_input: { command: 'qm stop 101' } };
 const dcgSays = decision => () => ({
     status: 0,
     stdout: decision
-        ? JSON.stringify({ hookSpecificOutput: { permissionDecision: decision, permissionDecisionReason: 'Rule: drew.homelab:proxmox-guest-stop' } })
+        ? JSON.stringify({
+              hookSpecificOutput: {
+                  permissionDecision: decision,
+                  permissionDecisionReason: 'Rule: drew.homelab:proxmox-guest-stop',
+              },
+          })
         : '',
 });
 
 test('attended session: never runs dcg, passes', () => {
     let ran = false;
-    const res = guard.run(input, { env: { CLAUDE_CODE_SESSION_ATTENDED: '1' }, runDcg: () => { ran = true; } });
+    const res = guard.run(input, {
+        env: { CLAUDE_CODE_SESSION_ATTENDED: '1' },
+        runDcg: () => {
+            ran = true;
+        },
+    });
     assert.equal(res.exitCode, 0);
     assert.equal(ran, false);
 });
 
 test('default permission mode: a person sees the ask, so dcg is not re-run', () => {
     let ran = false;
-    const res = guard.run({ ...input, permission_mode: 'default' }, { env: {}, runDcg: () => { ran = true; } });
+    const res = guard.run(
+        { ...input, permission_mode: 'default' },
+        {
+            env: {},
+            runDcg: () => {
+                ran = true;
+            },
+        },
+    );
     assert.equal(res.exitCode, 0);
     assert.equal(ran, false);
 });
@@ -54,7 +72,11 @@ test('unattended session: dcg allow or deny is left to the dcg hook', () => {
 });
 
 test('unattended session: dcg missing, timed out or crashed blocks', () => {
-    for (const result of [{ error: new Error('ENOENT') }, { status: null, signal: 'SIGTERM' }, { status: 1, stdout: '' }]) {
+    for (const result of [
+        { error: new Error('ENOENT') },
+        { status: null, signal: 'SIGTERM' },
+        { status: 1, stdout: '' },
+    ]) {
         const res = guard.run(input, { env: {}, runDcg: () => result });
         assert.equal(res.exitCode, 2);
         assert.match(res.stderr, /dcg-unattended-ask/);

@@ -104,8 +104,10 @@ function hasPr(cwd, branch) {
 function checkLease({ args, cwd }, refspec, deps) {
     const branch = deps.branchOf(cwd);
     if (!branch || branch === 'HEAD') return 'a --force-with-lease push needs a checked-out branch.';
-    if (new RegExp(`^(${PROTECTED})$`).test(branch)) return `--force-with-lease would rewrite protected branch '${branch}'.`;
-    const own = r => [branch, 'HEAD', `HEAD:${branch}`, `${branch}:${branch}`].includes(r.replace(/^refs\/heads\//, ''));
+    if (new RegExp(`^(${PROTECTED})$`).test(branch))
+        return `--force-with-lease would rewrite protected branch '${branch}'.`;
+    const own = r =>
+        [branch, 'HEAD', `HEAD:${branch}`, `${branch}:${branch}`].includes(r.replace(/^refs\/heads\//, ''));
     if (!refspec.every(own))
         return `--force-with-lease may rewrite only the checked-out branch '${branch}', not '${refspec.join(' ')}'.`;
     if (deps.hasPr(cwd, branch))
@@ -140,7 +142,11 @@ function isPrimaryOfMany(cwd) {
     const dir = git([...at, 'rev-parse', '--absolute-git-dir']);
     const common = git([...at, 'rev-parse', '--path-format=absolute', '--git-common-dir']);
     if (!dir || dir !== common) return false;
-    return git([...at, 'worktree', 'list', '--porcelain']).split('\n').filter(l => l.startsWith('worktree ')).length > 1;
+    return (
+        git([...at, 'worktree', 'list', '--porcelain'])
+            .split('\n')
+            .filter(l => l.startsWith('worktree ')).length > 1
+    );
 }
 
 const isRef = (cwd, name) =>
@@ -157,9 +163,7 @@ function movesBranch({ sub, args, cwd }, deps) {
         return !toks.includes('--') && positional.length === 1 && deps.isRef(cwd, positional[0]);
     }
     return (
-        sub === 'branch' &&
-        toks.some(t => /^(-f|--force|-B)$/.test(t)) &&
-        !toks.some(t => /^(-d|-D|--delete)$/.test(t))
+        sub === 'branch' && toks.some(t => /^(-f|--force|-B)$/.test(t)) && !toks.some(t => /^(-d|-D|--delete)$/.test(t))
     );
 }
 

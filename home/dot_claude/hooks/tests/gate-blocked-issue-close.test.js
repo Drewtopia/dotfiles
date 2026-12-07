@@ -56,14 +56,29 @@ test('no Blocked by -> no blockers', () => {
 
 // --- command parsing ------------------------------------------------------
 test('reads the issue, --repo and -R', () => {
-    assert.deepEqual(closes('gh issue close 12', '/r').map(c => [c.issue, c.repo]), [['12', '']]);
-    assert.deepEqual(closes('gh issue close 12 --repo o/r').map(c => c.repo), ['o/r']);
-    assert.deepEqual(closes('gh issue close -R o/r 12').map(c => [c.issue, c.repo]), [['12', 'o/r']]);
-    assert.deepEqual(closes('gh issue close --repo=o/r #12').map(c => [c.issue, c.repo]), [['12', 'o/r']]);
+    assert.deepEqual(
+        closes('gh issue close 12', '/r').map(c => [c.issue, c.repo]),
+        [['12', '']],
+    );
+    assert.deepEqual(
+        closes('gh issue close 12 --repo o/r').map(c => c.repo),
+        ['o/r'],
+    );
+    assert.deepEqual(
+        closes('gh issue close -R o/r 12').map(c => [c.issue, c.repo]),
+        [['12', 'o/r']],
+    );
+    assert.deepEqual(
+        closes('gh issue close --repo=o/r #12').map(c => [c.issue, c.repo]),
+        [['12', 'o/r']],
+    );
 });
 
 test('a flag value is not read as the issue', () => {
-    assert.deepEqual(closes('gh issue close -c "done" -r completed 12').map(c => c.issue), ['12']);
+    assert.deepEqual(
+        closes('gh issue close -c "done" -r completed 12').map(c => c.issue),
+        ['12'],
+    );
 });
 
 test('an issue URL names its repo', () => {

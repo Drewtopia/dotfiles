@@ -62,7 +62,9 @@ function inExistingTemp(fp) {
     const p = path.resolve(fp);
     const realRoots = TEMP_ROOTS.map(r => realAncestor(r));
     try {
-        const real = fs.existsSync(p) ? fs.realpathSync(p) : path.join(fs.realpathSync(path.dirname(p)), path.basename(p));
+        const real = fs.existsSync(p)
+            ? fs.realpathSync(p)
+            : path.join(fs.realpathSync(path.dirname(p)), path.basename(p));
         return realRoots.some(r => underRoot(real, r));
     } catch {
         return false;

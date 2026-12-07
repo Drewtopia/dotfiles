@@ -35,7 +35,11 @@ const HEREDOC = /<<-?[ \t]*(['"]?)(\w+)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2[ \t]*(?=
 function heredocs(cmd) {
     return [...cmd.matchAll(HEREDOC)].map(m => {
         const head = cmd.slice(cmd.lastIndexOf('\n', m.index) + 1, m.index);
-        const words = head.split(/&&|\|\||[;|(`{]/).pop().trim().split(/\s+/);
+        const words = head
+            .split(/&&|\|\||[;|(`{]/)
+            .pop()
+            .trim()
+            .split(/\s+/);
         const reader = path.basename(words.find(w => !/^[A-Za-z_]\w*=/.test(w)) || '');
         const isInert = m[1] !== '' && !m[3].includes('|');
         const kind = isInert && DATA.has(reader) ? 'data' : isInert && CODE.has(reader) ? 'code' : 'shell';
@@ -76,7 +80,10 @@ const KEYWORDS = new Set(['{', '}', '!', 'if', 'then', 'else', 'elif', 'do', 'wh
 // the flags known to take no value (`flag`) or the next word as one (`value`). Any
 // other flag may hide where the program starts, so the caller is told it is unclear.
 const RUNNERS = {
-    sudo: { flag: /^-[EHnSk]+$|^--(?:preserve-env|set-home|non-interactive|stdin)$/, value: /^-[ug]$|^--(?:user|group)$/ },
+    sudo: {
+        flag: /^-[EHnSk]+$|^--(?:preserve-env|set-home|non-interactive|stdin)$/,
+        value: /^-[ug]$|^--(?:user|group)$/,
+    },
     env: { flag: /^-[i0]+$|^--(?:ignore-environment|null)$/, value: /^-u$|^--unset$/ },
     time: { flag: /^-[pv]$/ },
     nice: { value: /^-n$|^--adjustment$/ },

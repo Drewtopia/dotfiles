@@ -30,15 +30,31 @@ test('a new version of an artifact made earlier this session does not ask again'
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ask-'));
     const transcript = path.join(dir, 't.jsonl');
     const page = '/tmp/scratch/automation-map.html';
-    const toolUse = (id, input) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Artifact', input }] } });
+    const toolUse = (id, input) => ({
+        type: 'assistant',
+        message: { content: [{ type: 'tool_use', id, name: 'Artifact', input }] },
+    });
     // The transcript may already hold the call being decided; it is not an earlier version.
     const write = (...entries) => fs.writeFileSync(transcript, entries.map(e => JSON.stringify(e)).join('\n') + '\n');
-    const first = { tool_name: 'Artifact', tool_use_id: 'tu1', tool_input: { file_path: page, icon: 'map' }, transcript_path: transcript };
+    const first = {
+        tool_name: 'Artifact',
+        tool_use_id: 'tu1',
+        tool_input: { file_path: page, icon: 'map' },
+        transcript_path: transcript,
+    };
     write(toolUse('tu1', first.tool_input));
     assert.equal(decide(first).permissionDecision, 'ask');
 
-    const v2 = { tool_name: 'Artifact', tool_use_id: 'tu2', tool_input: { file_path: page, label: 'v2' }, transcript_path: transcript };
-    const result = (id, extra = {}) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'published', ...extra }] } });
+    const v2 = {
+        tool_name: 'Artifact',
+        tool_use_id: 'tu2',
+        tool_input: { file_path: page, label: 'v2' },
+        transcript_path: transcript,
+    };
+    const result = (id, extra = {}) => ({
+        type: 'user',
+        message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'published', ...extra }] },
+    });
     write(toolUse('tu1', first.tool_input), result('tu1'), toolUse('tu2', v2.tool_input));
     assert.equal(decide(v2), null);
     const other = { ...v2, tool_input: { file_path: '/tmp/scratch/other.html' } };
@@ -51,14 +67,21 @@ test('a new version of an artifact made earlier this session does not ask again'
     // An earlier call counts only once it published: a result that is not an error or denial.
     write(toolUse('tu1', first.tool_input), toolUse('tu2', v2.tool_input));
     assert.equal(decide(v2).permissionDecision, 'ask');
-    write(toolUse('tu1', first.tool_input), result('tu1', { is_error: true, content: 'denied' }), toolUse('tu2', v2.tool_input));
+    write(
+        toolUse('tu1', first.tool_input),
+        result('tu1', { is_error: true, content: 'denied' }),
+        toolUse('tu2', v2.tool_input),
+    );
     assert.equal(decide(v2).permissionDecision, 'ask');
     fs.rmSync(dir, { recursive: true });
 });
 
 test('asks before creating a Claude Doc', () => {
     // The doc-birth call the Docs server tells agents to send first (title sanitised).
-    const birth = { container: { kind: 'project', create: { name: 'Workflow review', doc: { markdown: '# Workflow review' } } }, batch: [] };
+    const birth = {
+        container: { kind: 'project', create: { name: 'Workflow review', doc: { markdown: '# Workflow review' } } },
+        batch: [],
+    };
     const out = decision('mcp__claude_ai_Claude_Docs__batch', birth);
     assert.equal(out.permissionDecision, 'ask');
     assert.match(out.permissionDecisionReason, /instead/i);
@@ -71,7 +94,10 @@ test('reading or editing an existing Claude Doc does not ask', () => {
     // Real call (ids shortened): a batch that edits a doc that already exists.
     assert.equal(decision('mcp__claude_ai_Claude_Docs__batch', { container: doc, batch: [{ verb: 'update' }] }), null);
     // `create` adds a tab or comment inside an existing doc.
-    assert.equal(decision('mcp__claude_ai_Claude_Docs__create', { container: doc, object: 'utterance', payload: {} }), null);
+    assert.equal(
+        decision('mcp__claude_ai_Claude_Docs__create', { container: doc, object: 'utterance', payload: {} }),
+        null,
+    );
 });
 
 // Tool names from the Azure DevOps MCP server: the consolidated ones already in

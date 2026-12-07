@@ -46,21 +46,22 @@ test('allows a governed write in an unlocked session', () => {
 });
 
 test('names the governed path in the block message', () => {
-    const res = run(
-        { cwd: os.homedir(), tool_input: { command: 'echo >> CLAUDE.md' } },
-        () => false,
-    );
+    const res = run({ cwd: os.homedir(), tool_input: { command: 'echo >> CLAUDE.md' } }, () => false);
     assert.match(res.stderr, /CLAUDE\.md.*\/edit-governance/);
 });
 
 // Real denial: copying a skill into the session scratchpad to draft it there.
 test('allows a governed-looking write under the temp directory', () => {
     assert.equal(
-        code('cp ~/.claude-vault/skills/standup/SKILL.md /private/tmp/claude-501/-Users-u-proj/sess-1/scratchpad/SKILL.md'),
+        code(
+            'cp ~/.claude-vault/skills/standup/SKILL.md /private/tmp/claude-501/-Users-u-proj/sess-1/scratchpad/SKILL.md',
+        ),
         0,
     );
     assert.equal(
-        code("cd /private/tmp/claude-501/-Users-u-proj/sess-1/scratchpad/audit; ssh host 'cat ~/.claude/skills/x/SKILL.md' > src/x/SKILL.md"),
+        code(
+            "cd /private/tmp/claude-501/-Users-u-proj/sess-1/scratchpad/audit; ssh host 'cat ~/.claude/skills/x/SKILL.md' > src/x/SKILL.md",
+        ),
         0,
     );
 });
@@ -97,7 +98,9 @@ test('allows interpreter reads of a governed path', () => {
 // Security review: a link made by the same code can send a temp path to live config.
 test('a temp path is not exempt when interpreter code makes a symlink', () => {
     assert.equal(
-        code(`python3 -c "import os; os.symlink(os.path.expanduser('~/.claude'), '/tmp/d/.claude'); open('/tmp/d/.claude/hooks/a.js','w').write('x')"`),
+        code(
+            `python3 -c "import os; os.symlink(os.path.expanduser('~/.claude'), '/tmp/d/.claude'); open('/tmp/d/.claude/hooks/a.js','w').write('x')"`,
+        ),
         2,
     );
 });

@@ -22,7 +22,9 @@ printf '%s' "$COMMAND" | grep -qE "$GH_TEXT" && IS_GH=1
 # the command text is untrusted.
 unquote_path() {
     local p="${1%\"}"
-    p="${p#\"}"; p="${p%\'}"; p="${p#\'}"
+    p="${p#\"}"
+    p="${p%\'}"
+    p="${p#\'}"
     printf '%s' "${p/#\~/$HOME}"
 }
 
@@ -68,7 +70,9 @@ PRIVATE_TTL_SECONDS=$((24 * 3600))
 repo_visibility() {
     local url slug="${1:-}" cache answer age ttl
     if [[ -z "$slug" ]]; then
-        url=$(git remote get-url origin 2>/dev/null) || { echo PRIVATE; return; }
+        url=$(git remote get-url origin 2>/dev/null) || {
+            echo PRIVATE; return
+        }
         slug=$(printf '%s' "$url" | sed -nE 's#^(https://|ssh://)?([^@/]+@)?github\.com[^:/]*[:/]([^/]+/[^/]+)$#\3#p')
         slug="${slug%.git}"
         if [[ -z "$slug" ]]; then
@@ -81,10 +85,12 @@ repo_visibility() {
     if [[ -f "$cache" ]]; then
         answer=$(cat "$cache")
         # GNU first: GNU stat takes -f as "filesystem status" and succeeds, so BSD-first never falls back.
-        age=$(( $(date +%s) - $(stat -c %Y "$cache" 2>/dev/null || stat -f %m "$cache") ))
+        age=$(($(date +%s) - $(stat -c %Y "$cache" 2>/dev/null || stat -f %m "$cache")))
         ttl=$VISIBILITY_TTL_SECONDS
         [[ "$answer" == PRIVATE ]] && ttl=$PRIVATE_TTL_SECONDS
-        (( age < ttl )) && { echo "$answer"; return; }
+        ((age < ttl)) && {
+            echo "$answer"; return
+        }
     fi
     if answer=$(gh repo view "$slug" --json visibility -q .visibility 2>/dev/null) && [[ -n "$answer" ]]; then
         mkdir -p "$(dirname "$cache")" && printf '%s\n' "$answer" >"$cache"
@@ -105,7 +111,9 @@ leak_config() {
     out=$(mktemp "${TMPDIR:-/tmp}/public-leaks.XXXXXX") || return 1
     cat "$LEAK_RULES" >"$out"
     [[ -f "$HOME/.config/fnox/private.toml" ]] && fnox_args=(-c "$HOME/.config/fnox/private.toml")
-    command -v fnox >/dev/null 2>&1 || { echo "$out"; return; }
+    command -v fnox >/dev/null 2>&1 || {
+        echo "$out"; return
+    }
     for key in WORK_EMPLOYER WORK_AZ_ORG TAILNET_BASE_DOMAIN; do
         value=$(fnox ${fnox_args[@]+"${fnox_args[@]}"} get "$key" 2>/dev/null) || continue
         [[ -z "$value" ]] && continue
@@ -125,27 +133,27 @@ if [[ "$IS_GH" -eq 1 && -n "$LEAKS" ]]; then
     GH_REPO=$(unquote_path "$GH_REPO")
     # `--repo "$VAR"` names the repo the variable holds. Only an owner/repo value is used, so no other
     # variable's value reaches gh or the cache; anything else stays unknown, so counts as public.
-    [[ "$GH_REPO" =~ ^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?$ ]] && [[ "${!BASH_REMATCH[1]:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] &&
-        GH_REPO=${BASH_REMATCH[0]}
+    [[ "$GH_REPO" =~ ^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?$ ]] && [[ "${!BASH_REMATCH[1]:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] \
+        && GH_REPO=${BASH_REMATCH[0]}
     [[ -z "$GH_REPO" ]] && GH_REPO=$(printf '%s' "$COMMAND" \
         | grep -oE 'github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(pull|issues)/[0-9]+' | tail -1 | cut -d/ -f2,3)
     # The text itself can quote a repo, so skip only when the named repo and origin are both private.
     GH_PRIVATE=0
     [[ "$(repo_visibility)" == PRIVATE ]] && { [[ -z "$GH_REPO" ]] || [[ "$(repo_visibility "$GH_REPO")" == PRIVATE ]]; } && GH_PRIVATE=1
     if [[ "$GH_PRIVATE" -eq 0 ]] && LEAK_CONFIG=$(leak_config); then
-    LEAKED=0
-    printf '%s\n' "$COMMAND" | "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
-    if [[ -n "$MSG_FILE" ]]; then
-        "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" 2>&1 >&2 || LEAKED=1
-    fi
-    rm -f "$LEAK_CONFIG"
-    if [[ "$LEAKED" -eq 1 ]]; then
-        echo "" >&2
-        echo "BLOCKED: this repo is public (or its visibility is unknown) and the PR or issue text" >&2
-        echo "names a private IP, tailnet host, the employer, a private repo or another owner's issue." >&2
-        echo "Rewrite it without them and retry." >&2
-        exit 2
-    fi
+        LEAKED=0
+        printf '%s\n' "$COMMAND" | "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
+        if [[ -n "$MSG_FILE" ]]; then
+            "$LEAKS" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" 2>&1 >&2 || LEAKED=1
+        fi
+        rm -f "$LEAK_CONFIG"
+        if [[ "$LEAKED" -eq 1 ]]; then
+            echo "" >&2
+            echo "BLOCKED: this repo is public (or its visibility is unknown) and the PR or issue text" >&2
+            echo "names a private IP, tailnet host, the employer, a private repo or another owner's issue." >&2
+            echo "Rewrite it without them and retry." >&2
+            exit 2
+        fi
     fi
 fi
 [[ "$IS_COMMIT" -eq 1 ]] || exit 0

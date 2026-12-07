@@ -134,8 +134,7 @@ function formattersFor(file, root, repo = fsRepo) {
             'prettier',
             PRETTIER_CONFIGS,
             repo,
-            'prettier' in repo.readPackage(root) ||
-                /^prettier:/m.test(repo.readText(path.join(root, 'package.yaml'))),
+            'prettier' in repo.readPackage(root) || /^prettier:/m.test(repo.readText(path.join(root, 'package.yaml'))),
         );
     if (prettier) return [{ bin: prettier, args: ['--write', file] }];
     const biome = BIOME_EXT.has(ext) && repoTool(root, 'biome', BIOME_CONFIGS, repo);
@@ -155,7 +154,13 @@ function lintersFor(file, root, repo = fsRepo) {
             (RUFF_CONFIGS.some(c => repo.exists(path.join(root, c))) ||
                 /^\[tool\.ruff/m.test(repo.readText(path.join(root, 'pyproject.toml'))));
         return configured
-            ? [{ bin: 'ruff', args: ['check', '--output-format', 'concise', '--force-exclude', file], parse: parseRuff }]
+            ? [
+                  {
+                      bin: 'ruff',
+                      args: ['check', '--output-format', 'concise', '--force-exclude', file],
+                      parse: parseRuff,
+                  },
+              ]
             : [];
     }
     if (!root) return [];
@@ -296,13 +301,18 @@ function run(input, deps = {}) {
     }
     const context = [
         ...(warnings.length > 0
-            ? [`Lint warnings on lines you changed in ${file} (not blocking; fix them unless the rule is wrong here):\n${capped(warnings.join('\n'))}`]
+            ? [
+                  `Lint warnings on lines you changed in ${file} (not blocking; fix them unless the rule is wrong here):\n${capped(warnings.join('\n'))}`,
+              ]
             : []),
         ...notes,
     ];
     if (context.length === 0) return { exitCode: 0 };
     const additionalContext = context.join('\n');
-    return { exitCode: 0, stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } }) };
+    return {
+        exitCode: 0,
+        stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } }),
+    };
 }
 
 // Claude Code swaps hook output over 10,000 characters for a file path it never reads.

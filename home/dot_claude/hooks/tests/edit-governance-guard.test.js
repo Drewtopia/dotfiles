@@ -46,16 +46,23 @@ test('denies vault rules, mods and git hooks in the checkout and in a worktree',
 });
 
 test("governs moon's workspace tasks but not a project's moon.yml", () => {
-    assert.match(decide(edit('/repo/.moon/tasks/all.yml'), () => false), /Governance surface/);
-    assert.equal(decide(edit('/repo/packages/x/moon.yml'), () => false), null);
+    assert.match(
+        decide(edit('/repo/.moon/tasks/all.yml'), () => false),
+        /Governance surface/,
+    );
+    assert.equal(
+        decide(edit('/repo/packages/x/moon.yml'), () => false),
+        null,
+    );
 });
 
 test('denies Azure DevOps pipeline and template files', () => {
-    for (const p of [
-        '/repo/.azuredevops/pipelines/pr-validation.yml',
-        '/repo/.azuredevops/templates/e2e-steps.yml',
-    ]) {
-        assert.match(decide(edit(p), () => false), /Governance surface/, p);
+    for (const p of ['/repo/.azuredevops/pipelines/pr-validation.yml', '/repo/.azuredevops/templates/e2e-steps.yml']) {
+        assert.match(
+            decide(edit(p), () => false),
+            /Governance surface/,
+            p,
+        );
     }
 });
 
@@ -68,10 +75,7 @@ test('allows a governance path with a fresh unlock', () => {
 
 test('passes the calling session to the unlock check', () => {
     const seen = [];
-    decide(
-        { session_id: 'abc', tool_input: { file_path: '/repo/AGENTS.md' } },
-        sid => (seen.push(sid), false),
-    );
+    decide({ session_id: 'abc', tool_input: { file_path: '/repo/AGENTS.md' } }, sid => (seen.push(sid), false));
     assert.deepEqual(seen, ['abc']);
 });
 
@@ -146,7 +150,11 @@ test('allows scratch copies in an existing directory under the temp directory', 
         ]) {
             const p = `${dir}/${rel}`;
             fs.mkdirSync(require('node:path').dirname(p), { recursive: true });
-            assert.equal(decide(edit(p), () => false), null, p);
+            assert.equal(
+                decide(edit(p), () => false),
+                null,
+                p,
+            );
         }
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
@@ -157,14 +165,20 @@ test('allows scratch copies in an existing directory under the temp directory', 
 test('a temp path whose parent directory does not exist yet stays governed', () => {
     const dir = fs.mkdtempSync(`${require('node:os').tmpdir()}/gov-`);
     try {
-        assert.match(decide(edit(`${dir}/x/.claude/hooks/a.js`), () => false), /Governance surface/);
+        assert.match(
+            decide(edit(`${dir}/x/.claude/hooks/a.js`), () => false),
+            /Governance surface/,
+        );
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }
 });
 
 test('a path that only climbs out of the temp directory stays governed', () => {
-    assert.match(decide(edit('/tmp/../home/u/.claude/hooks/x.js'), () => false), /Governance surface/);
+    assert.match(
+        decide(edit('/tmp/../home/u/.claude/hooks/x.js'), () => false),
+        /Governance surface/,
+    );
 });
 
 // Agents read "ask the user to run /edit-governance" as leave to run it themselves.
@@ -179,7 +193,10 @@ test('a symlink from the temp directory to live config stays governed', () => {
     const dir = fs.mkdtempSync(`${require('node:os').tmpdir()}/gov-`);
     try {
         fs.symlinkSync('/', `${dir}/root`);
-        assert.match(decide(edit(`${dir}/root/home/u/.claude/hooks/x.js`), () => false), /Governance surface/);
+        assert.match(
+            decide(edit(`${dir}/root/home/u/.claude/hooks/x.js`), () => false),
+            /Governance surface/,
+        );
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
     }
