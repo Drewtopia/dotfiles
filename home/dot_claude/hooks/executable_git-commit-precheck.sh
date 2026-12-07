@@ -123,6 +123,10 @@ if [[ "$IS_GH" -eq 1 && -n "$LEAKS" ]]; then
     GH_REPO=$(printf '%s' "$COMMAND" | grep -oE '(^|[[:space:]])(-R|--repo)(=|[[:space:]]+)[^[:space:];&|]+' \
         | tail -1 | sed -E 's/^[[:space:]]*(-R|--repo)=?[[:space:]]*//')
     GH_REPO=$(unquote_path "$GH_REPO")
+    # `--repo "$VAR"` names the repo the variable holds. Only an owner/repo value is used, so no other
+    # variable's value reaches gh or the cache; anything else stays unknown, so counts as public.
+    [[ "$GH_REPO" =~ ^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?$ ]] && [[ "${!BASH_REMATCH[1]:-}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] &&
+        GH_REPO=${BASH_REMATCH[0]}
     [[ -z "$GH_REPO" ]] && GH_REPO=$(printf '%s' "$COMMAND" \
         | grep -oE 'github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(pull|issues)/[0-9]+' | tail -1 | cut -d/ -f2,3)
     # The text itself can quote a repo, so skip only when the named repo and origin are both private.

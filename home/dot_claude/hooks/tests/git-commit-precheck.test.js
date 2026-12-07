@@ -255,6 +255,26 @@ test('gh -R names the repo whose visibility is checked', () => {
     assert.match(r.ghCalls, /repo view other\/thing/);
 });
 
+test('gh -R given as an environment variable checks the repo it holds', () => {
+    process.env.PRECHECK_TEST_TRACKER = 'other/thing';
+    try {
+        const r = precheck({ content: 'clean', command: () => `gh issue edit 3 --repo "$PRECHECK_TEST_TRACKER" --body "x"` });
+        assert.match(r.ghCalls, /repo view other\/thing/);
+    } finally {
+        delete process.env.PRECHECK_TEST_TRACKER;
+    }
+});
+
+test('gh -R naming a variable that holds no owner/repo never sends its value to gh', () => {
+    process.env.PRECHECK_TEST_SECRET = 'not-a-repo-value';
+    try {
+        const r = precheck({ content: 'clean', command: () => `gh issue edit 3 --repo "$PRECHECK_TEST_SECRET" --body "x"` });
+        assert.doesNotMatch(r.ghCalls, /not-a-repo-value/);
+    } finally {
+        delete process.env.PRECHECK_TEST_SECRET;
+    }
+});
+
 test('public repo: gh text chained after a commit is still scanned', () => {
     const r = precheck({ content: 'clean', command: ghBody(sample.privateIp10, 'git commit -m "chore: x" && gh pr create --title t --body-file body.md') });
     assert.equal(r.code, 2, r.stderr);
