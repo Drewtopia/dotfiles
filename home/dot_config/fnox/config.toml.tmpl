@@ -33,14 +33,17 @@ tools = ["exec", "request_secret"]
 # shells and agent sessions alike, so no read waits on a 1Password app approval. Its
 # token stays in the Keychain: fnox reads it per call, and env = false keeps it out of
 # shell integration, `fnox export` and `fnox exec` children, so an `op` they run still
-# goes through the app.
+# goes through the app (the agent profile below is the one exception).
 [providers.keychain]
 type = "keychain"
 service = "fnox"
 
-# Claude and Codex set FNOX_PROFILE=agent, and fnox fails on an unknown profile. The
-# profile adds nothing, so agents resolve exactly what the default profile does.
-[profiles.agent]
+# Claude and Codex set FNOX_PROFILE=agent, and fnox fails on an unknown profile, so this
+# profile must stay. It passes the token to `fnox exec` children (env = "exec", still not
+# to shells), so an agent's own `op` runs as the service account and sees only its vault.
+# The default profile's `fnox exec` keeps env = false.
+[profiles.agent.secrets]
+OP_SERVICE_ACCOUNT_TOKEN = { provider = "keychain", value = "OP_SERVICE_ACCOUNT_TOKEN", env = "exec" }
 
 {{ end -}}
 [providers.op]
