@@ -29,21 +29,25 @@ Both vaults hold every item below under the same name and field, so templates re
 
 ## Tokens in the shell
 
-`home/dot_config/shell/private_015-vault.sh.tmpl` renders `~/.config/shell/015-vault.sh` (mode 0600) at apply time, so shell startup needs no `op` session. Non-ephemeral machines export:
+On personal machines no file holds these tokens. The global fnox config (`home/dot_config/fnox/config.toml.tmpl`) declares them, and fnox reads them from the `Dev` vault on use:
 
 | Variable | 1Password item | Used by |
 |---|---|---|
-| `GITHUB_TOKEN`, `MISE_GITHUB_TOKEN` | `GitHub PAT` / `credential` | `gh`, mise, chezmoi's GitHub template functions |
+| `GITHUB_TOKEN` | `GitHub PAT` / `credential` | `gh`, mise, chezmoi's GitHub template functions |
 | `GEMINI_API_KEY` | `Gemini API Key` / `credential` | Gemini tools |
-| `CONTEXT7_API_KEY` | `Context7 API Key` / `credential` | context7 MCP server |
+| `CONTEXT7_API_KEY` | `Context7 API Key` / `credential` | Context7 tools (`ctx7`) |
 
-- A first apply without `op` on PATH renders the file empty. The next apply fills it. Once the file exists, a missing `op` fails the apply instead of blanking it.
-- `GITHUB_TOKEN` outranks the `gh` keyring, so `gh auth login` does nothing where the file is sourced.
-- macOS also renders `~/.config/homebrew/brew.env` with `HOMEBREW_GITHUB_API_TOKEN` from `GitHub PAT`.
+- Interactive shells: `fnox activate` (in `020-shell-tools.sh`) exports them at the first prompt, through the 1Password app.
+- Agent sessions source no shell config, so they run `fnox exec -- <cmd>`. `FNOX_PROFILE=agent` makes that the read-only service account.
+- mise sets `github.credential_command = 'fnox get GITHUB_TOKEN'`, so it authenticates wherever `GITHUB_TOKEN` is unset.
+- Homebrew has no token file on personal machines. It falls back to the GitHub credential in the macOS Keychain.
+- `GITHUB_TOKEN` outranks the `gh` keyring, so `gh auth login` does nothing in a shell that has it.
+
+Work machines still render `~/.config/shell/015-vault.sh` (mode 0600) and `HOMEBREW_GITHUB_API_TOKEN` in `~/.config/homebrew/brew.env` at apply time. Once the file exists, a missing `op` fails the apply instead of blanking it.
 
 ## chezmoi GitHub API calls
 
-The `gitHubLatestRelease*` calls in `home/.chezmoiexternal.toml.tmpl` authenticate with `GITHUB_TOKEN`. Without it GitHub allows 60 requests an hour.
+The `gitHubLatestRelease*` calls in `home/.chezmoiexternal.toml.tmpl` authenticate with `GITHUB_TOKEN`. Without it GitHub allows 60 requests an hour, so an agent runs `fnox exec -- chezmoi apply`.
 
 ## Git credential helpers
 
