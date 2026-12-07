@@ -32,9 +32,9 @@ type = "1password"
 vault = "{{ template "op-token-vault" . }}"
 {{- if .personal }}
 
-# Read from 1Password on use, never written to disk. Drew's shells load them through
+# Read from 1Password on use, never written to disk. Interactive shells load them through
 # `fnox activate`; agent sessions run `fnox exec -- <cmd>`, which the agent profile
-# resolves as the service account. mise asks `fnox get GITHUB_TOKEN` itself.
+# resolves as the service account.
 [secrets]
 GITHUB_TOKEN = { value = "GitHub PAT/credential" }
 GEMINI_API_KEY = { value = "Gemini API Key/credential" }

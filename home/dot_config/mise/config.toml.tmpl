@@ -188,7 +188,7 @@ fetch_remote_versions_cache = '24h'
 minimum_release_age_excludes = ['github:Drewtopia/redact']
 
 {{ if .personal -}}
-# Where GITHUB_TOKEN is unset (agent sessions, GUI apps), mise asks fnox for it, which
+# Where GITHUB_TOKEN is unset, as in agent sessions, mise asks fnox for it, which
 # reads 1Password on use. Agent sessions set FNOX_PROFILE=agent, so the service account answers.
 github.credential_command = 'fnox get GITHUB_TOKEN'
 

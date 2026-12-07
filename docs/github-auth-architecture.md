@@ -37,7 +37,7 @@ On personal machines no file holds these tokens. The global fnox config (`home/d
 | `GEMINI_API_KEY` | `Gemini API Key` / `credential` | Gemini tools |
 | `CONTEXT7_API_KEY` | `Context7 API Key` / `credential` | Context7 tools (`ctx7`) |
 
-- Drew's shells: `fnox activate` (in `020-shell-tools.sh`) exports them at the first prompt, through the 1Password app.
+- Interactive shells: `fnox activate` (in `020-shell-tools.sh`) exports them at the first prompt, through the 1Password app.
 - Agent sessions source no shell config, so they run `fnox exec -- <cmd>`. `FNOX_PROFILE=agent` makes that the read-only service account.
 - mise sets `github.credential_command = 'fnox get GITHUB_TOKEN'`, so it authenticates wherever `GITHUB_TOKEN` is unset.
 - Homebrew has no token file on personal machines. It falls back to the GitHub credential in the macOS Keychain.
