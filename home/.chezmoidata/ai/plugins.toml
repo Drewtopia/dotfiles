@@ -46,7 +46,8 @@ impeccable                = "pbakaus/impeccable"
 
 [plugins.personal]
 "superwhisper@superwhisper" = false
-"1password@1password"       = true
+# Off until hub#113 phase 6 (Environments trial): its MCP server asks the 1Password app.
+"1password@1password"       = false
 
 [plugins.dev_computer]
 "qmd@qmd"                                 = false
