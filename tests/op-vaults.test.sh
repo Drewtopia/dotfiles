@@ -25,8 +25,9 @@ chmod +x "$tmp/bin/op"
 
 tokens='GitHub PAT|Gemini API Key|Context7 API Key'
 
-# class, then the vault for keys and the vault for tokens; "-" means no op call at all.
-classes='personal Private Dev
+# class, then the vault for keys and the vault for tokens; "-" means no op call at all, and a
+# token vault of "-" means no template may render a token: fnox reads it on use instead.
+classes='personal Private -
 work Employee Employee
 ephemeral - -'
 
@@ -61,6 +62,11 @@ while read -r class key_vault token_vault; do
         want=$key_vault
         is_token=false
         printf '%s\n' "$item" | grep -qxE "$tokens" && want=$token_vault is_token=true
+        if $is_token && [ "$want" = - ]; then
+          echo "FAIL - $name ($class, is_wsl=$wsl): renders $item to disk, want it from fnox"
+          fails=$((fails + 1))
+          continue
+        fi
         if [ "$vault" != "$want" ]; then
           echo "FAIL - $name ($class, is_wsl=$wsl): $item read from $vault, want $want"
           fails=$((fails + 1))
@@ -98,6 +104,28 @@ for case in 'personal darwin yes' 'personal linux no' 'work darwin no' 'ephemera
   [ "$want" = yes ] && exp=$(jq -cS . <<<"$agent_want") || exp=null
   if [ "$got" != "$exp" ]; then
     echo "FAIL - fnox agent profile ($class, $os): got $got, want $exp"
+    fails=$((fails + 1))
+  fi
+done
+
+# Personal machines read the tokens through fnox, from Dev; other classes declare none.
+for class in personal work ephemeral; do
+  data=$(jq -c --arg c "$class" \
+    '.personal = ($c == "personal") | .work = ($c == "work") | .ephemeral = ($c == "ephemeral")
+     | .opVault = (if $c == "work" then "Employee" else "Private" end) | .is_wsl = false' \
+    "$repo/tests/fixtures/ci-data.json") || exit 1
+  PATH="$tmp/bin:$PATH" chezmoi --config "$tmp/empty.toml" --source "$repo" execute-template \
+    --override-data "$data" <"$repo/home/dot_config/fnox/config.toml.tmpl" >"$tmp/fnox.toml" || exit 1
+  got=$(chezmoi --config "$tmp/empty.toml" execute-template "{{ include \"$tmp/fnox.toml\" | fromToml | toJson }}" |
+    jq -cS '[.providers.op.vault, .secrets]')
+  exp='[null,null]'
+  case $class in
+    personal) exp='["Dev",{"CONTEXT7_API_KEY":{"value":"Context7 API Key/credential"},"GEMINI_API_KEY":{"value":"Gemini API Key/credential"},"GITHUB_TOKEN":{"value":"GitHub PAT/credential"}}]' ;;
+    work) exp='["Employee",null]' ;;
+    ephemeral) exp='["Private",null]' ;;
+  esac
+  if [ "$got" != "$exp" ]; then
+    echo "FAIL - fnox token secrets ($class): got $got, want $exp"
     fails=$((fails + 1))
   fi
 done

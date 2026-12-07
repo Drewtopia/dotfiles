@@ -58,6 +58,11 @@ Library
 .local/bin/orca-*
 {{ end }}
 
+# Tokens come from fnox on personal machines, so the plaintext token file is work-only.
+{{ if not .work }}
+.config/shell/015-vault.sh
+{{ end }}
+
 # Codex's config gets FNOX_PROFILE=agent, the same machines as fnox's `agent` profile.
 {{ if not (and .personal (eq .chezmoi.os "darwin")) }}
 .codex/config.toml

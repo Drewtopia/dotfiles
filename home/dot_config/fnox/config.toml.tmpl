@@ -30,6 +30,16 @@ tools = ["exec", "request_secret"]
 [providers.op]
 type = "1password"
 vault = "{{ template "op-token-vault" . }}"
+{{- if .personal }}
+
+# Read from 1Password on use, never written to disk. Drew's shells load them through
+# `fnox activate`; agent sessions run `fnox exec -- <cmd>`, which the agent profile
+# resolves as the service account. mise asks `fnox get GITHUB_TOKEN` itself.
+[secrets]
+GITHUB_TOKEN = { value = "GitHub PAT/credential" }
+GEMINI_API_KEY = { value = "Gemini API Key/credential" }
+CONTEXT7_API_KEY = { value = "Context7 API Key/credential" }
+{{- end }}
 {{- if and .personal (eq .chezmoi.os "darwin") }}
 
 # Agent sessions set FNOX_PROFILE=agent, so op runs as the read-only service account
