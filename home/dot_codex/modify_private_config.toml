@@ -1,7 +1,8 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- /* Codex rewrites this file, so chezmoi edits one line of it as text, keeping other tools'
-       comment markers: Codex's shell commands get FNOX_PROFILE=agent, so op runs as the
-       read-only service account. Darwin personal only (.chezmoiignore.tmpl). */ -}}
+       comment markers: Codex's shell commands get FNOX_PROFILE=agent, which fnox must
+       know as a profile (an empty one, see the fnox config).
+       Darwin personal only (.chezmoiignore.tmpl). */ -}}
 {{- $s := .chezmoi.stdin -}}
 {{- $line := `FNOX_PROFILE = "agent"` -}}
 {{- $set := dig "shell_environment_policy" "set" dict (fromToml $s) -}}

@@ -189,7 +189,7 @@ minimum_release_age_excludes = ['github:Drewtopia/redact']
 
 {{ if .personal -}}
 # Where GITHUB_TOKEN is unset, as in agent sessions, mise asks fnox for it, which
-# reads 1Password on use. Agent sessions set FNOX_PROFILE=agent, so the service account answers.
+# reads 1Password on use.
 github.credential_command = 'fnox get GITHUB_TOKEN'
 
 {{ end -}}

@@ -28,4 +28,4 @@ Vocabulary for this dotfiles repo. Use these terms exactly in code, commits, com
 
 - **`Dev` vault** — The 1Password vault personal machines read API tokens from, through the `op-token-vault` partial.
 
-- **service account** — The read-only 1Password identity that fnox's `agent` profile uses for `op`.
+- **service account** — The read-only 1Password identity that fnox uses for `op` on darwin personal machines, in shells and agent sessions.

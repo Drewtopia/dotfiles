@@ -63,7 +63,7 @@ Library
 .config/shell/015-vault.sh
 {{ end }}
 
-# Codex's config gets FNOX_PROFILE=agent, the same machines as fnox's `agent` profile.
+# Codex's config gets FNOX_PROFILE=agent, the same machines where fnox uses the service account.
 {{ if not (and .personal (eq .chezmoi.os "darwin")) }}
 .codex/config.toml
 {{ end }}
