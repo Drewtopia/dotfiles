@@ -86,9 +86,10 @@ while read -r class key_vault token_vault; do
 done <<<"$classes"
 
 # On darwin personal machines fnox's default op provider runs as the service account, so shells
-# never wait on the 1Password app. Its token is read from the Keychain and never exported, not even
-# to `fnox exec` children. The `agent` profile that Claude and Codex select must stay empty.
-# Other machines keep op on the app and declare none of it.
+# never wait on the 1Password app. Its token is read from the Keychain and kept out of shells and
+# default-profile `fnox exec` children. The `agent` profile that Claude and Codex select passes it to
+# `fnox exec` children only, so an agent's own `op` runs as the service account. Other machines keep
+# op on the app and declare none of it.
 service_account_want='{"op":{"type":"1password","vault":"Dev","token":{"secret":"OP_SERVICE_ACCOUNT_TOKEN"}},
   "keychain":{"type":"keychain","service":"fnox"},
   "secret":{"provider":"keychain","value":"OP_SERVICE_ACCOUNT_TOKEN","env":false}}'
@@ -103,7 +104,8 @@ for case in 'personal darwin yes' 'personal linux no' 'work darwin no' 'ephemera
   got=$(chezmoi --config "$tmp/empty.toml" execute-template "{{ include \"$tmp/fnox.toml\" | fromToml | toJson }}" |
     jq -cS 'if .providers.op.token or .providers.keychain or .secrets.OP_SERVICE_ACCOUNT_TOKEN or .profiles then {op: .providers.op, keychain: .providers.keychain,
       secret: .secrets.OP_SERVICE_ACCOUNT_TOKEN, profiles: .profiles} else null end')
-  [ "$want" = yes ] && exp=$(jq -cS '. + {profiles: {agent: {}}}' <<<"$service_account_want") || exp=null
+  [ "$want" = yes ] && exp=$(jq -cS '. + {profiles: {agent: {secrets: {OP_SERVICE_ACCOUNT_TOKEN: (.secret + {env: "exec"})}}}}' \
+    <<<"$service_account_want") || exp=null
   if [ "$got" != "$exp" ]; then
     echo "FAIL - fnox service account ($class, $os): got $got, want $exp"
     fails=$((fails + 1))
