@@ -22,6 +22,7 @@ Both vaults hold every item below under the same name and field, so templates re
 ## SSH keys
 
 - `chezmoi apply` writes `SSH Key` to `~/.ssh/id_ed25519` and `SSH Key - RSA` to `~/.ssh/id_rsa` when `op` is on PATH. Each vault has one of each, shared by its machines.
+- The private keys and `~/.ssh/git_signing` are `create_` files, so apply reads them from 1Password only when the file is missing. The `.pub` files and `allowed_signers` come from the local key with `ssh-keygen -y` (`home/.chezmoitemplates/ssh-public-key`), and from 1Password only on a fresh machine. An everyday apply therefore never reads `Private`. To rotate a key, change it in 1Password, delete the local file, then apply.
 - The 1Password agent offers `SSH Key`, `SSH Key - RSA` and `GitHub CLI` from `.opVault` (`home/.chezmoitemplates/1password-agent.toml`). On macOS `SSH_AUTH_SOCK` points at it, but `~/.ssh/config` sets `IdentityAgent none` for every host. ssh reads the key file and never waits on an approval.
 - `github.com` goes to `ssh.github.com:443` because the corporate firewall blocks port 22.
 - Azure DevOps doesn't take ed25519, so work machines use `id_rsa` for `ssh.dev.azure.com`.

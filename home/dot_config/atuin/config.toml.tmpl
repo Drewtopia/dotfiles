@@ -1,7 +1,16 @@
 db_path = "{{ .directories.xdg_data_dir }}/atuin/history.db"
 {{- if and .personal (lookPath "op") }}
+{{- /* fnox reads the address from Dev without the 1Password app. Until that item exists,
+       fnox fails and the old Private item is read instead. */}}
+{{-   $sync := "" }}
+{{-   if lookPath "fnox" }}
+{{-     $sync = output "sh" "-c" "fnox get ATUIN_SYNC_ADDRESS 2>/dev/null || true" | trim }}
+{{-   end }}
+{{-   if not $sync }}
+{{-     $sync = onepasswordRead (printf "op://%s/Atuin - Self-hosted/website" .opVault) | trim }}
+{{-   end }}
 # Personal history syncs to the self-hosted server; work machines keep their own.
-sync_address = {{ onepasswordRead (printf "op://%s/Atuin - Self-hosted/website" .opVault) | trim | quote }}
+sync_address = {{ $sync | quote }}
 {{- end }}
 
 dialect = "us"

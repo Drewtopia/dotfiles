@@ -1,0 +1,6 @@
+{{- /* The public half of the private key file at .path, from ssh-keygen -y, or nothing
+       when that file is missing. Callers read 1Password only when this is empty (a fresh
+       machine), so an everyday apply needs no 1Password. */ -}}
+{{- if and (stat .path) (lookPath "ssh-keygen") -}}
+{{-   output "ssh-keygen" "-y" "-P" "" "-f" .path | trim -}}
+{{- end -}}

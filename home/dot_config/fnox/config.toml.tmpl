@@ -60,4 +60,6 @@ OP_SERVICE_ACCOUNT_TOKEN = { provider = "keychain", value = "OP_SERVICE_ACCOUNT_
 GITHUB_TOKEN = { value = "GitHub PAT/credential" }
 GEMINI_API_KEY = { value = "Gemini API Key/credential" }
 CONTEXT7_API_KEY = { value = "Context7 API Key/credential" }
+# Not a secret, but dotfiles is public. Only chezmoi reads it, for atuin's config, so no shell gets it.
+ATUIN_SYNC_ADDRESS = { value = "Atuin Sync Server/url", env = false, if_missing = "ignore" }
 {{- end }}
