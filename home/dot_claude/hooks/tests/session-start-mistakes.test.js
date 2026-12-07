@@ -57,7 +57,10 @@ test('a worktree session sees the main checkout log as headings, Prevention and 
     fs.writeFileSync(path.join(main, 'MISTAKES.md'), LOG);
     const out = run(wt);
     assert.match(out, /^Mistakes made in this repo before/);
-    assert.match(out, /## 2026-09-08 Called a guard a bug without reading it\n\*\*Prevention\*\* — Read the source that governs a behaviour\nbefore naming it a defect\.\n\*\*Recurred\*\* — 2026-11-10/);
+    assert.match(
+        out,
+        /## 2026-09-08 Called a guard a bug without reading it\n\*\*Prevention\*\* — Read the source that governs a behaviour\nbefore naming it a defect\.\n\*\*Recurred\*\* — 2026-11-10/,
+    );
     assert.match(out, /## 2026-09-07 Pushed to main\n\*\*Prevention\*\* — Branch first\./);
     assert.match(out, /## 2026-09-06 Packed labels with colons\n\*\*Prevention:\*\* Check the colon form\.\n\n/);
     assert.match(out, /## 2026-09-05 Bulleted labels\n- \*\*Prevention:\*\* Check the bullet form\.\n$/);

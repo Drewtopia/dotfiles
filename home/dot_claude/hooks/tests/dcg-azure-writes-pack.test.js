@@ -33,7 +33,10 @@ test('asks on a work-item create, update or comment', () => {
 });
 
 test('work-item reads pass', () => {
-    for (const cmd of ['az boards work-item show --id 12345', 'az boards query --wiql "select [System.Id] from workitems"'])
+    for (const cmd of [
+        'az boards work-item show --id 12345',
+        'az boards query --wiql "select [System.Id] from workitems"',
+    ])
         assert.doesNotMatch(cmd, workItem.pattern, cmd);
 });
 

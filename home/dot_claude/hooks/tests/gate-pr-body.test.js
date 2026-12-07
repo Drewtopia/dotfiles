@@ -21,14 +21,18 @@ test('a body file with all three headings passes', () => {
 });
 
 test('a body file missing Merge Danger is blocked and names it', () => {
-    const res = run(input('gh pr create -F pr.md'), { readFile: files({ '/repo/pr.md': '## Summary\n## Evidence\n' }) });
+    const res = run(input('gh pr create -F pr.md'), {
+        readFile: files({ '/repo/pr.md': '## Summary\n## Evidence\n' }),
+    });
     assert.equal(res.exitCode, 2);
     assert.match(res.stderr, /## Merge Danger/);
     assert.doesNotMatch(res.stderr, /## Summary,/);
 });
 
 test('the body file resolves against a cd before the call', () => {
-    const res = run(input('cd sub && gh pr create --body-file=pr.md'), { readFile: files({ '/repo/sub/pr.md': FULL }) });
+    const res = run(input('cd sub && gh pr create --body-file=pr.md'), {
+        readFile: files({ '/repo/sub/pr.md': FULL }),
+    });
     assert.equal(res.exitCode, 0);
 });
 

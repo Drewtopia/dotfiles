@@ -15,8 +15,7 @@ const ALL_ARGS = new Set(['tee', 'rm', 'touch', 'mv']);
 const IN_PLACE = new Set(['sed', 'perl']);
 const REDIRECT = /\d*>>?\|?\s*([^\s;&|<>]+)/g;
 
-const resolve = (token, cwd) =>
-    path.resolve(cwd, unquote(token).replace(/^(~|\$\{?HOME\}?)(?=\/|$)/, HOME));
+const resolve = (token, cwd) => path.resolve(cwd, unquote(token).replace(/^(~|\$\{?HOME\}?)(?=\/|$)/, HOME));
 
 function segmentTargets(seg) {
     const targets = [...mask(seg).matchAll(REDIRECT)].map(m =>
@@ -27,8 +26,7 @@ function segmentTargets(seg) {
     const args = words.slice(1).filter(w => !w.startsWith('-'));
     if (ALL_ARGS.has(cmd)) targets.push(...args);
     else if (cmd === 'cp' && args.length) targets.push(args[args.length - 1]);
-    else if (IN_PLACE.has(cmd) && words.some(w => /^-[a-zA-Z]*i|^--in-place/.test(w)))
-        targets.push(...args);
+    else if (IN_PLACE.has(cmd) && words.some(w => /^-[a-zA-Z]*i|^--in-place/.test(w))) targets.push(...args);
     return targets;
 }
 

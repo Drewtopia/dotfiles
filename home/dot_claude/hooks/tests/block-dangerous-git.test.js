@@ -54,10 +54,8 @@ test('still blocks a bare push on main through a wrapper or subshell', () => {
 
 // A primary checkout that has worktrees keeps its branch (git state faked through deps).
 const moves = (cmd, { primary = true, refs = ['feat/x'] } = {}) =>
-    run(
-        { tool_input: { command: cmd } },
-        { isPrimaryOfMany: () => primary, isRef: (_, name) => refs.includes(name) },
-    ).exitCode;
+    run({ tool_input: { command: cmd } }, { isPrimaryOfMany: () => primary, isRef: (_, name) => refs.includes(name) })
+        .exitCode;
 
 test('blocks moving the branch of a primary checkout', () => {
     for (const cmd of [
@@ -102,7 +100,10 @@ test('blocks: bare push in a develop checkout reached by cd', () =>
 
 // A lease push rewrites only the checked-out, unprotected branch, before it has a pull request.
 const lease = (cmd, { branch = 'feat/x', pr = false } = {}) =>
-    run({ tool_input: { command: cmd } }, { currentBranch: () => branch, hasPr: () => pr, isPrimaryOfMany: () => false });
+    run(
+        { tool_input: { command: cmd } },
+        { currentBranch: () => branch, hasPr: () => pr, isPrimaryOfMany: () => false },
+    );
 
 test('allows: a lease push of the checked-out branch with no PR', () => {
     for (const cmd of [
@@ -126,7 +127,10 @@ test('blocks: a lease push on a protected or detached checkout', () => {
 });
 test('allows: a plain push of the checked-out branch, with no PR lookup', () =>
     assert.equal(
-        run({ tool_input: { command: 'git push origin feat/x' } }, { currentBranch: () => 'feat/x', hasPr: () => assert.fail('looked up a PR'), isPrimaryOfMany: () => false }).exitCode,
+        run(
+            { tool_input: { command: 'git push origin feat/x' } },
+            { currentBranch: () => 'feat/x', hasPr: () => assert.fail('looked up a PR'), isPrimaryOfMany: () => false },
+        ).exitCode,
         0,
     ));
 
@@ -184,6 +188,11 @@ test('still blocks a bare push run by command substitution inside double quotes'
 test('still blocks quoted git handed to a program that may run it', () => {
     const onMain = cmd =>
         run({ tool_input: { command: cmd } }, { currentBranch: () => 'main', isPrimaryOfMany: () => false }).exitCode;
-    for (const cmd of [`/bin/bash -c 'git push'`, `env sh -c 'git push'`, `ssh host 'git push'`, `timeout 60 bash -c 'git push'`])
+    for (const cmd of [
+        `/bin/bash -c 'git push'`,
+        `env sh -c 'git push'`,
+        `ssh host 'git push'`,
+        `timeout 60 bash -c 'git push'`,
+    ])
         assert.equal(onMain(cmd), 2, cmd);
 });

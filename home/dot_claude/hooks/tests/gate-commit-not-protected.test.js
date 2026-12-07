@@ -4,26 +4,22 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { run, commitTarget } = require('../bash-checks/gate-commit-not-protected');
 
-const code = (cmd, branch) =>
-    run({ tool_input: { command: cmd } }, { currentBranch: () => branch }).exitCode;
+const code = (cmd, branch) => run({ tool_input: { command: cmd } }, { currentBranch: () => branch }).exitCode;
 
 /** Branch per directory, so a `cd` sending the commit elsewhere is observable. */
 const codeAt = (cmd, branches) =>
-    run({ tool_input: { command: cmd } }, { currentBranch: cwd => branches[cwd || ''] || '' })
-        .exitCode;
+    run({ tool_input: { command: cmd } }, { currentBranch: cwd => branches[cwd || ''] || '' }).exitCode;
 
 // On a protected branch, commits block.
 for (const branch of ['main', 'master', 'develop']) {
     test(`blocks commit on ${branch}`, () => assert.equal(code('git commit -m "wip"', branch), 2));
     test(`blocks harness-wrapped commit on ${branch}`, () =>
         assert.equal(code('git -c core.hooksPath=/dev/null commit -m x', branch), 2));
-    test(`blocks amend on ${branch}`, () =>
-        assert.equal(code('git commit --amend --no-edit', branch), 2));
+    test(`blocks amend on ${branch}`, () => assert.equal(code('git commit --amend --no-edit', branch), 2));
 }
 
 // On a feature branch, commits pass.
-test('allows commit on a feature branch', () =>
-    assert.equal(code('git commit -m "wip"', 'feat/login'), 0));
+test('allows commit on a feature branch', () => assert.equal(code('git commit -m "wip"', 'feat/login'), 0));
 
 // Non-commit git/shell commands pass regardless of branch.
 for (const cmd of ['git status', 'git push origin develop', 'ls -la']) {
@@ -99,12 +95,9 @@ test('honours a quoted cd path', () =>
 // commitTarget reports where the commit lands, or null when there is none.
 test('commitTarget resolves the cd target', () =>
     assert.equal(commitTarget('cd /repo/other && git commit -m x'), '/repo/other'));
-test('commitTarget is empty for a bare commit', () =>
-    assert.equal(commitTarget('git commit -m x'), ''));
-test('commitTarget is null for git -C', () =>
-    assert.equal(commitTarget('git -C /elsewhere commit -m x'), null));
-test('commitTarget is null when no commit runs', () =>
-    assert.equal(commitTarget('echo "git commit"'), null));
+test('commitTarget is empty for a bare commit', () => assert.equal(commitTarget('git commit -m x'), ''));
+test('commitTarget is null for git -C', () => assert.equal(commitTarget('git -C /elsewhere commit -m x'), null));
+test('commitTarget is null when no commit runs', () => assert.equal(commitTarget('echo "git commit"'), null));
 
 // Real git repos, so branch and remote come from git itself.
 const fs = require('node:fs');

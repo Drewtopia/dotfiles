@@ -12,12 +12,7 @@ const { getCommand } = require('../lib/hook-io');
 const { currentBranch, repoRoot } = require('../lib/git');
 const { gitCalls } = require('./block-dangerous-git');
 
-const REPO_CONFIGS = [
-    'cchk.toml',
-    'commit-check.toml',
-    '.github/cchk.toml',
-    '.github/commit-check.toml',
-];
+const REPO_CONFIGS = ['cchk.toml', 'commit-check.toml', '.github/cchk.toml', '.github/commit-check.toml'];
 const GLOBAL_CONFIG = path.join(os.homedir(), '.config', 'commit-check', 'cchk.toml');
 
 // commit-check has no global config search path, so pass the global file via
@@ -59,9 +54,7 @@ function checkBranch(cwd) {
                 unrun = true;
                 continue;
             }
-            const raw = [err.stdout, err.stderr]
-                .map(s => String(s || ''))
-                .join('\n');
+            const raw = [err.stdout, err.stderr].map(s => String(s || '')).join('\n');
             if (haveFallback && /mise ERROR/.test(raw)) {
                 unrun = true;
                 continue;

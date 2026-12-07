@@ -31,7 +31,10 @@ function defaultRunDcg(raw) {
 }
 
 function block(reason) {
-    return { exitCode: 2, stderr: `[hook] dcg-unattended-ask: ${reason}; blocking because this session is unattended.` };
+    return {
+        exitCode: 2,
+        stderr: `[hook] dcg-unattended-ask: ${reason}; blocking because this session is unattended.`,
+    };
 }
 
 function run(input, { env = process.env, runDcg = defaultRunDcg, raw = JSON.stringify(input) } = {}) {
