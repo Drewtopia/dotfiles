@@ -28,9 +28,10 @@ $winLibsBin = "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\BrechtSanders.WinLibs
 $canonicalMiseShims = ($miseShims -replace '/', '\').TrimEnd('\')
 $env:PATH = (Get-NormalizedPath -Prepend $prepend -Entries ($env:PATH -split ';') -AppendIfExists $winLibsBin -CanonicalMiseShims $canonicalMiseShims) -join ';'
 
-# Defender scans mise.exe and fnox.exe on every spawn (see
-# docs/reference/pwsh-cold-start.md), so run a prompt hook only after a cd or a
-# call to the tool itself. Edits to mise.toml/fnox.toml apply on the next cd.
+# Defender scans mise.exe and fnox.exe on every spawn, so run a prompt hook only
+# after a cd or a call to the tool itself. Edits to mise.toml/fnox.toml apply on
+# the next cd. Measurements:
+# https://github.com/Drewtopia/hub/blob/main/docs/dotfiles/reference/pwsh-cold-start.md
 function Global:__Use-CdOnlyHook([string]$Name, [string]$Tool) {
     $inner = (Get-Item "Function:\$Name").ScriptBlock
     $state = @{ Path = $PWD.Path }

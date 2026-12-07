@@ -2,6 +2,10 @@
 
 Agent-facing configuration for this chezmoi dotfiles repo. Domain vocabulary lives in `GLOSSARY.md`.
 
+## Docs
+
+New docs, ADRs and notes about this repo go to [Drewtopia/hub](https://github.com/Drewtopia/hub) under `docs/dotfiles/`, not here. Code comments and the agent-skill docs under `docs/agents/` stay in this repo.
+
 ## Agent skills
 
 ### Issue tracker
