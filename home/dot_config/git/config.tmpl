@@ -155,7 +155,7 @@
 	insteadOf = https://github.com/Drewtopia/
 {{- end }}
 
-{{- /* Same gate as dot_ssh/private_git_signing.tmpl: no key file, no signing. */}}
+{{- /* Same gate as dot_ssh/create_private_git_signing.tmpl: no key file, no signing. */}}
 {{- if and (lookPath "op") .opVault }}
 # Signs with the key file chezmoi writes from 1Password, through plain ssh-keygen.
 # A private-key path keeps ssh-keygen off the 1Password agent, so commits still

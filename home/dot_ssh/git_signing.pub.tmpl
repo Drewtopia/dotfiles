@@ -1,3 +1,6 @@
-{{- if and (lookPath "op") .opVault -}}
+{{- $local := includeTemplate "ssh-public-key" (dict "path" (joinPath .chezmoi.homeDir ".ssh" "git_signing")) -}}
+{{- if $local -}}
+{{   $local }}
+{{ else if and (lookPath "op") .opVault -}}
 {{   onepasswordRead (printf "op://%s/Git Signing Key/public key" .opVault) | trim }}
 {{ end -}}

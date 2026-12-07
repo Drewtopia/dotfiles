@@ -1,0 +1,8 @@
+{{- /* create_: written only when the file is missing, so an apply with the key present
+       never reads 1Password. To rotate, delete the file and apply. Without op, nothing is
+       written, so a later apply with op still creates it. */ -}}
+{{- if and (lookPath "op") (.work) -}}
+{{-   onepasswordRead "op://Employee/SSH Key - RSA/private key" -}}
+{{- else if and (lookPath "op") (.personal) -}}
+{{-   onepasswordRead "op://Private/SSH Key - RSA/private key" -}}
+{{- end -}}

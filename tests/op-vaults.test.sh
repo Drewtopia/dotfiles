@@ -122,12 +122,55 @@ for class in personal work ephemeral; do
     jq -cS '[.providers.op.vault, (.secrets | if . then del(.OP_SERVICE_ACCOUNT_TOKEN) else . end)]')
   exp='[null,null]'
   case $class in
-    personal) exp='["Dev",{"CONTEXT7_API_KEY":{"value":"Context7 API Key/credential"},"GEMINI_API_KEY":{"value":"Gemini API Key/credential"},"GITHUB_TOKEN":{"value":"GitHub PAT/credential"}}]' ;;
+    personal) exp='["Dev",{"ATUIN_SYNC_ADDRESS":{"env":false,"if_missing":"ignore","value":"Atuin Sync Server/url"},"CONTEXT7_API_KEY":{"value":"Context7 API Key/credential"},"GEMINI_API_KEY":{"value":"Gemini API Key/credential"},"GITHUB_TOKEN":{"value":"GitHub PAT/credential"}}]' ;;
     work) exp='["Employee",null]' ;;
     ephemeral) exp='["Private",null]' ;;
   esac
   if [ "$got" != "$exp" ]; then
     echo "FAIL - fnox token secrets ($class): got $got, want $exp"
+    fails=$((fails + 1))
+  fi
+done
+
+# An everyday apply on darwin personal needs no 1Password app: with the key files present,
+# create_ skips the private-key reads, the public keys come from ssh-keygen -y, and atuin's
+# address comes from fnox (stubbed here). With the key files absent, the keys come from Private,
+# and when fnox has no address the old Private Atuin item is read instead.
+cat >"$tmp/bin/fnox" <<'EOF'
+#!/usr/bin/env bash
+[ -z "${FNOX_STUB_FAIL:-}" ] && [ "$*" = "get ATUIN_SYNC_ADDRESS" ] && echo https://atuin.example.test && exit 0
+exit 1
+EOF
+chmod +x "$tmp/bin/fnox"
+for keys in present absent no-fnox; do
+  home="$tmp/home-$keys"
+  mkdir -p "$home/.ssh"
+  if [ "$keys" != absent ]; then
+    for k in id_ed25519 id_rsa git_signing; do
+      ssh-keygen -q -t ed25519 -N '' -C '' -f "$home/.ssh/$k" || exit 1
+    done
+  fi
+  data=$(jq -c --arg h "$home" \
+    '.personal = true | .work = false | .ephemeral = false | .opVault = "Private" | .is_wsl = false
+     | .chezmoi.os = "darwin" | .osid = "darwin" | .chezmoi.homeDir = $h' "$repo/tests/fixtures/ci-data.json") || exit 1
+  : >"$OP_STUB_LOG"
+  fail_fnox=""
+  [ "$keys" = no-fnox ] && fail_fnox=1
+  if ! FNOX_STUB_FAIL=$fail_fnox PATH="$tmp/bin:$PATH" chezmoi --config "$tmp/empty.toml" --source "$repo" --destination "$home" \
+    --override-data "$data" apply --dry-run --exclude scripts,externals \
+    "$home/.ssh" "$home/.config/git/allowed_signers" "$home/.config/atuin" >/dev/null 2>"$tmp/err"; then
+    echo "FAIL - apply ($keys keys): $(head -c 300 "$tmp/err" | tr '\n' ' ')"
+    fails=$((fails + 1))
+    continue
+  fi
+  reads=$(grep -oE "op://[^/]+/[^/]+" "$OP_STUB_LOG" | LC_ALL=C sort -u | tr '\n' ';')
+  case $keys in
+    present) want='' ;;
+    absent) want='op://Private/Git Signing Key;op://Private/SSH Key;op://Private/SSH Key - RSA;' ;;
+    no-fnox) want='op://Private/Atuin - Self-hosted;' ;;
+  esac
+  if [ "$reads" != "$want" ]; then
+    echo "FAIL - apply with key files $keys: op read '$reads', want '$want'"
     fails=$((fails + 1))
   fi
 done
