@@ -18,6 +18,8 @@ Library
 
 {{ if eq .chezmoi.os "linux" }}
 .config/kanata
+# OpenLogi runs on the macOS and Windows hosts; Linux and WSL skip its config.
+.config/openlogi
 {{ end }}
 
 {{ if ne .chezmoi.os "linux" }}

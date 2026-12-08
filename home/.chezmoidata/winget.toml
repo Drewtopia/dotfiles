@@ -22,6 +22,7 @@ no_scope = [
 # Machine-scope installers are fine here: personal boxes have admin and no whitelist.
 [winget.personal]
 packages = [
+  "AprilNEA.OpenLogi",
   "ZedIndustries.Zed",
   "wez.wezterm",
 ]
