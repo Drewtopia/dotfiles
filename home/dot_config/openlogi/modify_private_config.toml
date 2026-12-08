@@ -1,9 +1,10 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- /* OpenLogi rewrites this file and keeps device state in it, so chezmoi sets only
        the keys below. Its schema is strict: a key it does not know makes the GUI
-       open read-only, so check new keys against docs/CONFIGURATION.md upstream.
+       open read-only, so check new keys against AprilNEA/OpenLogi docs/CONFIGURATION.md.
        Device entries are keyed by serial or receiver id, which differ per machine,
        so device keys go to every entry whose identity names the mouse. */ -}}
+{{- /* Parsed twice: set edits $cfg in place, and $orig must stay as read. */ -}}
 {{- $orig := fromToml .chezmoi.stdin -}}
 {{- $cfg := fromToml .chezmoi.stdin -}}
 {{- if not (hasKey $cfg "schema_version") -}}
@@ -32,7 +33,9 @@
 {{- /* OpenLogi sends these actions on Windows too: Mission Control and App Expose as
        Win+Tab, the desktop switches as Win+Ctrl+arrow, Show Desktop as Win+D.
        macOS applies natural scrolling to the mouse as well as the trackpad, so the
-       mouse is inverted there to scroll the way it does on Windows. */ -}}
+       mouse is inverted there to scroll the way it does on Windows. OpenLogi omits
+       invert_scroll when false, so Windows removes the key rather than writing false,
+       or every GUI save would look like drift. */ -}}
 {{- $invert := eq .chezmoi.os "darwin" -}}
 {{- $gesture := dict
       "Up" "MissionControl"
@@ -42,7 +45,11 @@
       "Click" "AppExpose" -}}
 {{- range $key, $dev := get $cfg "devices" | default dict -}}
 {{-   if eq (dig "identity" "codename" "" $dev) "MX Master 4" -}}
-{{-     $_ := set $dev "invert_scroll" $invert -}}
+{{-     if $invert -}}
+{{-       $_ := set $dev "invert_scroll" true -}}
+{{-     else -}}
+{{-       $_ := unset $dev "invert_scroll" -}}
+{{-     end -}}
 {{-     $_ := set $dev "scroll_resolution" "low" -}}
 {{-     $bindings := get $dev "bindings" | default dict -}}
 {{-     $_ := set $dev "bindings" $bindings -}}

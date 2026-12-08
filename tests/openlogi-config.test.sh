@@ -68,13 +68,14 @@ for os in darwin windows; do
     printf '%s\n' "$out"
     continue
   fi
-  invert=$([ "$os" = darwin ] && echo true || echo false)
+  # OpenLogi omits invert_scroll when false, so Windows must remove it, not write false.
+  invert=$([ "$os" = darwin ] && echo '.invert_scroll == true' || echo '(has("invert_scroll") | not)')
   check "$os: app settings set" q "$json" \
     '.app_settings | .smooth_scroll == false and .vertical_scroll_sensitivity == 14 and .momentum_scrolling.enabled == false and .update_channel == "beta"'
   check "$os: unmanaged app settings kept" q "$json" \
     '.app_settings | .update_prompt_seen == true and .appearance == "dark"'
-  check "$os: invert_scroll is $invert on every MX Master 4" q "$json" \
-    "[.devices[\"serial:test\"], .devices[\"receiver:test:slot:1\"]] | all(.invert_scroll == $invert and .scroll_resolution == \"low\")"
+  check "$os: scroll direction and resolution set on every MX Master 4" q "$json" \
+    "[.devices[\"serial:test\"], .devices[\"receiver:test:slot:1\"]] | all($invert and .scroll_resolution == \"low\")"
   check "$os: gesture and thumb wheel bound, other buttons kept" q "$json" \
     '.devices["serial:test"].bindings | .GestureButton.Up == "MissionControl" and .GestureButton.Click == "AppExpose" and .ThumbwheelScrollUp == "NextDesktop" and .Back == "Copy"'
   check "$os: other devices and device state untouched" q "$json" \
