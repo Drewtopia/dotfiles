@@ -49,6 +49,7 @@ if (-not $mise) { $mise = '{{ .directories.tools_root }}\tools\mise\bin\mise.exe
 $target = (Get-Item $mise -ErrorAction SilentlyContinue).Target
 if ($target) { $mise = @($target)[0] }
 
+$ignoredBefore = $env:MISE_IGNORED_CONFIG_PATHS
 Push-Location $tmpDir
 try {
     # Capture stdout instead of *>$null, which fails in pwsh sessions without a
@@ -59,11 +60,15 @@ try {
         throw "$mise has no 'bootstrap packages' (needs mise 2026.9.3+ for winget); run: winget upgrade jdx.mise"
     }
     $env:MISE_TRUSTED_CONFIG_PATHS = $tmpDir
+    # mise would also read the list chezmoi wrote on the last apply, which still holds packages
+    # since removed; while one of those fails to install, chezmoi never gets to replace it.
+    $env:MISE_IGNORED_CONFIG_PATHS = (@($ignoredBefore, (Join-Path $HOME '.config\mise\conf.d\bootstrap.toml')) | Where-Object { $_ }) -join ';'
     & $mise bootstrap packages apply --yes
     if ($LASTEXITCODE -ne 0) { throw "mise bootstrap packages apply exit $LASTEXITCODE" }
 } finally {
     Pop-Location
     Remove-Item Env:MISE_TRUSTED_CONFIG_PATHS -ErrorAction SilentlyContinue
+    $env:MISE_IGNORED_CONFIG_PATHS = $ignoredBefore
     Remove-Item -Recurse -Force $tmpDir -ErrorAction SilentlyContinue
 }
 
