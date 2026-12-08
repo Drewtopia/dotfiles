@@ -91,6 +91,11 @@ lefthook = "latest"
 # Codex isn't used on work Windows.
 "npm:@openai/codex" = "latest"
 {{- end }}
+{{- if eq .chezmoi.os "darwin" }}
+# Caveman's Claude hooks run its CLI from here; a global npm install lived
+# under one Node version and vanished when mise upgraded Node.
+"npm:@caveman-ai/cli" = "latest"
+{{- end }}
 
 # pipx-backed CLI tools (pure Python, cross-platform)
 # commit-check: policy engine for Conventional Commits + Conventional Branch +
