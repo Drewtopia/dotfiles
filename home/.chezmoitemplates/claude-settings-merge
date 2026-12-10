@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 {{/*
-  chezmoi modify_ script for ~/.claude/settings.json.
+  Merge script for ~/.claude/settings.json on personal Windows, run by
+  run_onchange_after_57-sync-claude-settings.ps1 with the live file on stdin.
+  Elsewhere settings.json links to a settings file in hub instead.
 
-  Why modify_ and not a plain template: Claude Code rewrites this file at
+  Why a merge and not a plain template: Claude Code rewrites this file at
   runtime (plugin enable/disable, marketplace adds, survey/tips state) and
   plugins inject their own hook entries. A plain overwrite template fights
   that and shows a "changed since chezmoi last wrote it" prompt every apply.
@@ -28,13 +30,12 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
     "CLAUDE_CODE_ENABLE_TELEMETRY": "0",
     "IMPECCABLE_NO_TELEMETRY": "1",
     "EDITOR": "nvim",
-    "GIT_EDITOR": "nvim --wait"{{- if eq .chezmoi.os "windows" }},
+    "GIT_EDITOR": "nvim --wait",
     "CLAUDE_CODE_GIT_BASH_PATH": "C:\\Program Files\\Git\\bin\\bash.exe",
     "CLAUDE_CODE_USE_POWERSHELL_TOOL": "1",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "CLAUDE_AUTO_BACKGROUND_TASKS": "1",
-    "ENABLE_TOOL_SEARCH": "true"{{- end }}{{- if and .personal (eq .chezmoi.os "darwin") }},
-    "FNOX_PROFILE": "agent"{{- end }}
+    "ENABLE_TOOL_SEARCH": "true"
   },
   "attribution": {
     "commit": "",
@@ -260,32 +261,6 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
           }
         ]
       }
-    ],
-    "SessionStart": [
-{{- if ne .chezmoi.os "windows" }}
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/worktree-guidance-topup.sh\""
-          },
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/session-start-mistakes.sh\""
-          },
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/session-start-behind.sh\"",
-            "timeout": 10
-          },
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/session-start-mise-env.sh\""
-          }
-        ]
-      }
-{{- end }}
     ]
   },
   "statusLine": {
@@ -306,15 +281,6 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
     {{- $_ := set $marketplaces $name (dict "source" (dict "source" "github" "repo" $repo)) -}}
   {{- end }}
   "extraKnownMarketplaces": {{ $marketplaces | mustToPrettyJson | indent 2 | trim }},
-{{- if .work }}
-  {{- /* Personal claude.ai connectors stay off work machines. Match by URL: connector
-         display names come from claude.ai and can change or gain a " (N)" suffix. */}}
-  "deniedMcpServers": [
-    { "serverUrl": "https://api.fastmail.com/*" },
-    { "serverUrl": "https://ai.todoist.net/*" },
-    { "serverUrl": "https://*.supabase.co/functions/v1/open-brain-mcp*" }
-  ],
-{{- end }}
   "autoUpdatesChannel": "latest",
   "verbose": true,
   "preferredNotifChannel": "auto",
@@ -416,9 +382,7 @@ printf '%s' "$existing" | jq --argjson m "$managed" '
   | .enabledPlugins["session-report@claude-plugins-official"] = false
   | .enabledPlugins["humanizer@humanizer"] = false
   | .enabledPlugins["andrej-karpathy-skills@karpathy-skills"] = false
-{{- if or (eq .chezmoi.os "windows") .is_wsl }}
   | .enabledPlugins["1password@1password"] = false
-{{- end }}
   # Caveman is uninstalled; the floor merge never drops a key, so remove its leftovers.
   | del(.enabledPlugins["caveman@caveman"], .extraKnownMarketplaces.caveman)
   # Attribution stays off in every form. sessionUrl defaults to true and the
