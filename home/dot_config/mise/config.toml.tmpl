@@ -67,14 +67,12 @@ lefthook = "latest"
 # Installs under MISE_DATA_DIR (whitelisted on locked-down work machines),
 # unlike GitLens's bundled gk.exe at %APPDATA%\Code\User\globalStorage\...
 "github:gitkraken/gk-cli" = "latest"
+{{- if eq .chezmoi.os "windows" }}
 # dcg: Claude Code PreToolUse guard against destructive shell commands. Not in aqua-registry.
 # dcg owns its hook entry in ~/.claude/settings.json and points it at its own binary on each
 # hook call; one call after install moves it off the version an upgrade just pruned.
-# Where settings.json links to the hub file, dcg writes through the link and keeps it a link,
-# so that file's hook path follows each upgrade too.
-{{- if ne .chezmoi.os "windows" }}
-"github:Dicklesworthstone/destructive_command_guard" = { version = "latest", postinstall = "printf '%s' '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"true\"},\"hook_event_name\":\"PreToolUse\"}' | dcg >/dev/null 2>&1 || true" }
-{{- else }}
+# Windows only: elsewhere settings.json links to a hand-kept file, and any dcg run would
+# write its hook entry back into it.
 # NOTE: mise runs a Windows postinstall under `cmd /c`, which has no printf.
 "github:Dicklesworthstone/destructive_command_guard" = { version = "latest", postinstall = 'echo {"tool_name":"Bash","tool_input":{"command":"true"},"hook_event_name":"PreToolUse"}| dcg >NUL 2>&1 & exit /b 0' }
 {{- end }}
