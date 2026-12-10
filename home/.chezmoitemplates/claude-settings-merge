@@ -386,7 +386,7 @@ printf '%s' "$existing" | jq --argjson m "$managed" '
   # settings unless it is stripped here.
   # Broad allow rules approved git, gh, docker and the rest before the auto mode classifier
   # saw them; /dev/sda is not a Mac device.
-  | .permissions.allow -= ["Bash(pnpm run :*)", "Bash(cargo :*)", "Bash(go :*)", "Bash(git :*)",
+  | .permissions.allow = (.permissions.allow // []) - ["Bash(pnpm run :*)", "Bash(cargo :*)", "Bash(go :*)", "Bash(git :*)",
       "Bash(wt :*)", "Bash(gh :*)", "Bash(docker :*)", "Bash(kubectl :*)", "Bash(terraform :*)",
       "Bash(mkdir -p /tmp/claude-scratch*)", "Bash(touch /tmp/claude-*)", "Bash(cat /tmp/claude-*)",
       "Bash(rg :*)", "Bash(fd :*)", "Bash(fzf :*)", "Bash(bat :*)", "Bash(eza :*)", "Bash(delta :*)",
