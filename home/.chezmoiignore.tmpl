@@ -163,7 +163,10 @@ README.md
 # Symlink; requires Developer Mode.
 !.claude/rules
 {{-   else }}
+{{-     if includeTemplate "claude-settings-hub" . }}
+# A link to this machine's settings file in hub. Without one, settings.json is left alone.
 !.claude/settings.json
+{{-     end }}
 !.claude/agents
 !.claude/memory
 !.claude/rules

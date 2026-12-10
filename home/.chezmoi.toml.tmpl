@@ -86,8 +86,9 @@
 {{-   $t3_code = promptBoolOnce . "t3_code" "Set up T3 Code (the app) on this machine?" true -}}
 {{- end -}}
 
-{{/* Claude Code's Bash sandbox, off by default. To switch it, set claude_sandbox under
-     [data] in chezmoi.toml and run `chezmoi apply ~/.claude/settings.json`. For one
+{{/* Claude Code's Bash sandbox, off by default. On Windows, set claude_sandbox under
+     [data] in chezmoi.toml and run the settings merge; where settings.json links to
+     hub, set "sandbox" in the hub file. For one
      session only: claude --settings '{"sandbox":{"enabled":true}}'. */}}
 {{- $claude_sandbox := false -}}
 {{- if $dev_computer -}}
