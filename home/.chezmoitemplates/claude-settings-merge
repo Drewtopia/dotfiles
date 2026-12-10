@@ -77,20 +77,8 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
 {{- end }}
   "permissions": {
     "defaultMode": "auto",
-    {{- /* Read-only tools only: an allow rule approves a call before auto mode's classifier
-           sees it, so git, gh, docker and the like stay with the classifier. */}}
-    "allow": [
-      "Bash(rg :*)",
-      "Bash(fd :*)",
-      "Bash(fzf :*)",
-      "Bash(bat :*)",
-      "Bash(eza :*)",
-      "Bash(delta :*)",
-      "Bash(zoxide :*)",
-      "Bash(btop :*)",
-      "Bash(jq :*)",
-      "Bash(yq :*)"
-    ],
+    {{- /* No allow rules: one approves a call before auto mode's classifier sees it, and
+           even read-only tools can run commands (fd -x, rg --pre). Auto mode approves reads. */}}
     {{- /* Can't take it back: deny what deletes for good or exposes a secret, ask before
            what sends something outside. The rest is auto mode's call (autoMode below). */}}
     "ask": [
@@ -138,6 +126,9 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
       "Bash(git push * --force *)",
       "Bash(git push -f *)",
       "Bash(git push * -f *)",
+      {{- /* Only Drew's /edit-governance grants the unlock; with the Bash gate off, a model
+             could otherwise run the guard's expansion mode itself. */}}
+      "Bash(*edit-governance-guard*)",
       "Read(//**/.env)",
       "Read(//**/.env.local)",
       "Read(//**/.env.*.local)",
@@ -397,7 +388,9 @@ printf '%s' "$existing" | jq --argjson m "$managed" '
   # saw them; /dev/sda is not a Mac device.
   | .permissions.allow -= ["Bash(pnpm run :*)", "Bash(cargo :*)", "Bash(go :*)", "Bash(git :*)",
       "Bash(wt :*)", "Bash(gh :*)", "Bash(docker :*)", "Bash(kubectl :*)", "Bash(terraform :*)",
-      "Bash(mkdir -p /tmp/claude-scratch*)", "Bash(touch /tmp/claude-*)", "Bash(cat /tmp/claude-*)"]
+      "Bash(mkdir -p /tmp/claude-scratch*)", "Bash(touch /tmp/claude-*)", "Bash(cat /tmp/claude-*)",
+      "Bash(rg :*)", "Bash(fd :*)", "Bash(fzf :*)", "Bash(bat :*)", "Bash(eza :*)", "Bash(delta :*)",
+      "Bash(zoxide :*)", "Bash(btop :*)", "Bash(jq :*)", "Bash(yq :*)"]
   # Deny rules that never fired (tools not in use).
   | .permissions.deny -= ["Bash(> /dev/sda*)", "Read(//**/.pgpass)", "Read(//**/.my.cnf)",
       "Read(//**/.mongorc.js)"]
