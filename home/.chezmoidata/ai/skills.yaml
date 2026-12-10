@@ -55,6 +55,10 @@ skill_repos:
   - repo: microsoftdocs/agent-skills
     skills:
       - azure-repos
+  - repo: pingdotgg/t3code
+    host: t3_code
+    skills:
+      - t3-workflows
   - repo: stablyai/orca
     host: orca
     skills:
