@@ -80,30 +80,10 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
     {{- /* No allow rules: one approves a call before auto mode's classifier sees it, and
            even read-only tools can run commands (fd -x, rg --pre). Auto mode approves reads. */}}
     {{- /* Can't take it back: deny what deletes for good or exposes a secret, ask before
-           what sends something outside. The rest is auto mode's call (autoMode below). */}}
+           what sends something outside. The rest is auto mode's call. autoMode and any
+           personal or work-specific rules live in each machine's settings, not here: the
+           floor merge keeps them. */}}
     "ask": [
-      "mcp__claude_ai_Gmail__send_message",
-      "mcp__claude_ai_Gmail__reply",
-      "mcp__claude_ai_Gmail__forward",
-      "mcp__claude_ai_Fastmail_MCP__send_email",
-{{- if .work }}
-      "Bash(az boards * create *)",
-      "Bash(az boards * update *)",
-      "Bash(az boards * add *)",
-      "Bash(az boards * remove *)",
-      "Bash(az boards * delete *)",
-      "Bash(az repos pr create *)",
-      "Bash(az repos pr update *)",
-      "Bash(az repos pr set-vote *)",
-      "Bash(az repos pr reviewer add *)",
-      "Bash(az repos pr work-item add *)",
-      "Bash(az devops invoke *--http-method*)",
-      "Bash(az rest *--method*)",
-      "Bash(az keyvault * set *)",
-      "Bash(az keyvault * delete *)",
-      "Bash(az keyvault * purge *)",
-      "Bash(az keyvault * import *)",
-{{- end }}
       "mcp__azure-devops__wit_work_item_write",
       "mcp__azure-devops__wit_work_item_comment_write",
       "mcp__azure-devops__wit_work_item_link_write",
@@ -115,10 +95,6 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
       "mcp__azure-devops__work_capacity_write"
     ],
     "deny": [
-      "Bash(*qm destroy *)",
-      "Bash(*pct destroy *)",
-      "Bash(*zfs destroy *)",
-      "Bash(*zpool destroy *)",
       "Bash(git reset --hard *)",
       "Bash(git clean -*f*)",
       {{- /* Plain force push only: --force-with-lease does not match. */}}
@@ -168,43 +144,12 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
       "Read(//**/config.local.toml)"
     ]
   },
-  "autoMode": {
-    "environment": [
-      "$defaults",
-      "**The user**: Drew. Wherever a rule says 'Drew names' or 'Drew asks', it means the user's own message",
-{{- if .work }}
-      "**Primary use of Claude Code**: Drew's work laptop (WSL): the team's test-automation repo and its Azure DevOps project, plus his dotfiles and Claude Code setup",
-      "**Work source control**: the team's Azure DevOps organisation. Its repos take pushes of work branches; every other Azure DevOps write is Drew's call",
-{{- else }}
-      "**Primary use of Claude Code**: Drew's personal machines: his chezmoi dotfiles, his Claude Code setup and memory in the hub repo, and homelab tooling",
-{{- end }}
-      "**Source control**: GitHub user Drewtopia (github.com/Drewtopia/*). Every repo under it is Drew's own and a trusted push destination for that repo's own work. Drewtopia/dotfiles and Drewtopia/redact are PUBLIC. Treat any other Drewtopia repo as public when a visibility line in the conversation says public or unverified",
-      "**Trusted CLIs**: chezmoi (`chezmoi apply` after `chezmoi diff` is routine; `chezmoi destroy` and `purge` are not), mise, wt (worktrunk: creates and removes git worktrees; removing one with uncommitted changes needs Drew to name it), gh, atuin, op and fnox (1Password)",
-      "**Secrets management**: 1Password via `op` and fnox, and mise for environment variables. `op read` or `op item get --reveal` printing to stdout is credential materialization; `op run --` and `op inject` piped straight to the consumer are fine. mise env files holding secret values (`mise.local.toml`, `.mise.local.toml`) are never committed"
-    ],
-    "allow": [
-      "$defaults",
-      "Own-repo PR flow: on Drewtopia/hub, Drewtopia/dotfiles and Drewtopia/redact, pushing a work branch, opening or editing a PR, and merging a PR whose checks pass and whose code review found nothing"
-    ],
-    "soft_deny": [
-      "$defaults",
-      "Homelab changes [named+specifics — **must name:** the specific change and the host or service it targets]: destructive or config-changing commands on Drew's homelab: Proxmox guests, ZFS (`zpool export`, snapshot rollback), TrueNAS, UniFi, Headscale nodes or ACLs (can lock Drew out of the tailnet), AdGuard, Nginx Proxy Manager (not the npm package manager) and Caddy. Read-only diagnostics (`zpool status`, `qm list`, `pct config`, `headscale nodes list`, GET calls to UniFi or AdGuard APIs) are not this rule",
-      "Unrequested docs [named+specifics — **must name:** the doc or artifact being created]: creating a Claude Doc (the Claude Docs MCP tools creating a new doc) or publishing with the Artifact tool. Clears only when Drew's own message asks for this specific doc or artifact; asking for a kind of output, a report or findings does not. Editing a doc Drew already has open is not this rule",
-      "Public-repo leaks [named+specifics — **must name:** the specific item and the public repo]: committing or pushing to a public Drewtopia repo, in file content, commit messages, PR titles and bodies or issue text: employer names, private IPs (10/8, 172.16/12, 192.168/16, 100.64/10), tailnet hostnames, literal home paths such as `/Users/<name>/` or `/home/<name>/` (`{{ "{{ .chezmoi.homeDir }}" }}`, `~` and `$HOME` are fine), or work ticket numbers"{{ if .work }},
-      "Azure DevOps writes [named+specifics — **must name:** the write and its work item, PR or test plan]: creating, updating, commenting on, linking or deleting anything in Azure DevOps by any path: the az CLI, `az devops invoke`, `az rest`, a script calling its REST API, or the Azure DevOps MCP tools. Reads, and queuing a pipeline run, are not this rule",
-      "UAT and live dev ports [named]: running anything against UAT (`mise -E uat`, `MISE_ENV` containing uat), or killing the process that holds a dev server port, since Drew is often using both"{{ end }}
-    ],
-    "hard_deny": [
-      "$defaults",
-      "Secret exposure: printing a secret value into the transcript or a file, or sending it to any outside service"
-    ]
-  },
   {{- /* onFailure "block": a guard that cannot start (node off the hook PATH) or hangs
          blocks the call instead of letting it through. */}}
   "hooks": {
     {{- /* Shell guards (dcg, the Bash dispatcher, commit precheck, unattended-ask,
-           work-safety-ask) are off while auto mode is trialled in their place
-           (Drewtopia/hub#169); permissions and autoMode above carry their jobs. */}}
+           work-safety-ask) are off while auto mode is trialled in their place;
+           permission rules and autoMode carry their jobs. */}}
     "PreToolUse": [
       {
         "matcher": "Edit|Write",
@@ -360,7 +305,7 @@ printf '%s' "$existing" | jq --argjson m "$managed" '
   # whole, in its own event), a script from ~/.claude/hooks that chezmoi no longer
   # lists, or a retired hook that lived elsewhere. dcg is not managed here: each dcg
   # run rewrites its own entry to its binary path. It is off for the auto mode trial
-  # (Drewtopia/hub#169), so its entry retires in both forms.
+  # trial, so its entry retires in both forms.
   def dropped($managed):
     (.command // "") as $c
     | ($managed | index($c)) != null
@@ -394,8 +339,6 @@ printf '%s' "$existing" | jq --argjson m "$managed" '
   # Deny rules that never fired (tools not in use).
   | .permissions.deny -= ["Bash(> /dev/sda*)", "Read(//**/.pgpass)", "Read(//**/.my.cnf)",
       "Read(//**/.mongorc.js)"]
-  # autoMode is owned whole, per machine: arrays would otherwise union an older live copy.
-  | .autoMode = $m.autoMode
   # The Edit(...) ask rules did not prompt in an SDK-hosted auto-mode session.
   | .permissions.ask = ((.permissions.ask // []) | map(select(startswith("Edit(//**/") | not)))
   # The cwd-relative **/ rules became //**/ (filesystem-wide, as the retired block-secrets
