@@ -87,7 +87,8 @@
     "rcmd"
     "steam"
     "supasidebar" -}}
-{{- if dig "t3_code" true . }}{{ $casks = append $casks "t3-code" }}{{ end }}
+{{- /* Nightly build: the plain t3-code cask installs the Beta app, and mise reinstalls whatever is listed. */ -}}
+{{- if dig "t3_code" true . }}{{ $casks = append $casks "t3-code@nightly" }}{{ end }}
 {{- /* "name;id": mise keys App Store apps by numeric ID; the name is a comment. */ -}}
 {{- $mas := list
     "Actions;1586435171"
