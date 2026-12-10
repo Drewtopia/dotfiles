@@ -1,0 +1,15 @@
+{{- /* This machine's Claude Code user settings file in hub, or nothing when hub has none
+       for it. ~/.claude/settings.json links here; .chezmoiignore leaves settings.json
+       alone when this is empty, since an empty symlink_ render deletes the target. */ -}}
+{{- $name := "" -}}
+{{- if .work -}}
+{{-   $name = "work" -}}
+{{- else if eq .chezmoi.os "darwin" -}}
+{{-   $name = "mac" -}}
+{{- end -}}
+{{- if $name -}}
+{{-   $path := joinPath .chezmoi.homeDir ".hub" "claude" (printf "settings.%s.json" $name) -}}
+{{-   if stat $path -}}
+{{-     $path -}}
+{{-   end -}}
+{{- end -}}
