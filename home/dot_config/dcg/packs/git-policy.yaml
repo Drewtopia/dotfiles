@@ -30,7 +30,7 @@ destructive_patterns:
     description: Force-removes a worktree.
     explanation: Use wt remove <branch>; git worktree remove --force skips the pre-remove hooks and loses gitignored files.
   - name: worktree-remove
-    pattern: '\bgit\b(?:\s+\S+)*?\s+worktree\s+remove(?=\s|$)'
+    pattern: '\bgit\b(?:\s+\S+)*?\s+worktree\s+remove(?=\s|$)(?![^\n;&|]*\s(?:--force|-f)(?=\s|$))'
     severity: medium
     description: Removes a worktree by hand.
     explanation: Use wt remove <branch>; git worktree remove skips the pre-remove hooks and leaves the branch behind.
