@@ -128,8 +128,19 @@ P={{ primary_worktree_path }}
 [ -f "$P/lefthook-local.yml" ] && [ ! -e lefthook-local.yml ] && cp "$P/lefthook-local.yml" .
 exit 0
 """
-# Removal by hand let merged worktrees pile up, so every create prunes them; prune skips dirty ones and any under a day old.
-prune-merged = "wt step prune --yes"
+# Removal by hand let merged worktrees pile up, so a create in your own shell removes the ones whose
+# PR merged: prune's candidates (clean, over a day old, integrated) whose upstream branch is gone.
+# A worktree never pushed, such as one with no commits yet, keeps its session. Agent sessions remove
+# nothing. No --yes: a repo's unapproved project hooks make wt refuse that removal.
+prune-merged = """
+[ -z "${CLAUDECODE:-}" ] || exit 0
+git fetch -q --prune 2>/dev/null || exit 0
+for b in $(wt step prune --dry-run --format=json 2>/dev/null | jq -r '.[].branch // empty'); do
+  [ "$(git for-each-ref --format='%(upstream:track)' "refs/heads/$b")" = "[gone]" ] || continue
+  wt remove "$b" </dev/null || true
+done
+exit 0
+"""
 
 <% if .orcaHelpers -%>
 # A new worktree's Orca card: in progress, linked to the branch's gh<n> issue.
