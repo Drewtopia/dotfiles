@@ -2,7 +2,7 @@
 description: Review open PRs on the current repo that have changed since the last pass, and report findings locally
 ---
 
-Review the open pull requests on the current repository and report what needs attention. Do not post anything to GitHub — findings go to this session only.
+Review the open pull requests on Drew's public agent-configuration repos on GitHub (hub, dotfiles) and report what needs attention. In any other repo, say so and stop. Do not post anything to GitHub — findings go to this session only.
 
 ## State
 
@@ -12,7 +12,7 @@ Track what has already been reviewed in `~/.local/state/claude/pr-review-watch.j
 
 1. `gh pr list --json number,title,headRefOid,isDraft,url,updatedAt` for the current repo.
 2. Skip a PR only when its `headRefOid` matches the recorded `sha` **and** its `isDraft` matches the recorded `draft`. A draft marked ready keeps its SHA but changes what the triage rules allow: it was reviewed under the never-notify clause, so findings that should interrupt were suppressed. Re-review it once so those findings can surface. A ready PR returned to draft is likewise a change of reporting state, so re-review it too — reviewing twice is cheaper than a suppressed finding.
-3. First pass — for each remaining PR run `/code-review <number> low`. Low effort keeps a sweep cheap and yields few, high-confidence findings; it is the filter, not the verdict.
+3. First pass — for each remaining PR run `/code-review low <number>`. Low effort keeps a sweep cheap and yields few, high-confidence findings; it is the filter, not the verdict.
 4. Escalation pass — for a PR whose first pass produced a finding, point the one matching specialist at that PR alone. Escalate at most three PRs per sweep, the most severe first, so a bad sweep cannot run away with tokens.
 
    | First-pass finding | Specialist |
