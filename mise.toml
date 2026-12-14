@@ -56,5 +56,6 @@ depends = ["test:*", "lint:*"]
 
 # Not part of check: it applies to a scratch home. See tests/scratch-apply.sh.
 [tasks."tool:apply"]
+description = "See what chezmoi apply does to existing state: mise run tool:apply -- [--work] [--home <seeded dir>] <target>... (scratch HOME and -D, CI fixture data, gh token)"
 run = "bash tests/scratch-apply.sh"
 raw = true
