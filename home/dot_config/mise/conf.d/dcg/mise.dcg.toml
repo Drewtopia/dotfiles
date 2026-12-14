@@ -1,0 +1,7 @@
+# dcg's config and packs, linked into ~/.config/dcg while this module is selected
+# (`env = ["dcg"]` in ~/.config/mise/miserc.local.toml, then `mise dot apply`).
+# Relative sources resolve inside this folder. No dcg binary here: it is Windows-only.
+# Not on Windows, where chezmoi writes ~/.config/dcg itself.
+[dotfiles]
+"~/.config/dcg/config.toml" = { source = "config.toml", mode = "symlink" }
+"~/.config/dcg/packs" = { source = "packs", mode = "symlink-each" }

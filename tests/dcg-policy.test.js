@@ -1,5 +1,5 @@
 'use strict';
-// dcg decisions under this checkout's dcg policy. Renders home/dot_config/dcg into a
+// dcg decisions under this checkout's dcg policy. Renders the mise dcg module (home/dot_config/mise/conf.d/dcg) into a
 // temp HOME, so the live ~/.config/dcg is never read and history lands in the temp dir.
 // Run: node --test tests/
 const test = require('node:test');
@@ -18,10 +18,10 @@ function renderHome(data) {
     const config = execFileSync(
         'chezmoi',
         ['--source', repo, 'execute-template', '--override-data', JSON.stringify(data)],
-        { input: fs.readFileSync(path.join(repo, 'home/dot_config/dcg/config.toml.tmpl')), encoding: 'utf8' },
+        { input: fs.readFileSync(path.join(repo, 'home/dot_config/mise/conf.d/dcg/config.toml.tmpl')), encoding: 'utf8' },
     );
     fs.writeFileSync(path.join(dcgDir, 'config.toml'), config);
-    fs.cpSync(path.join(repo, 'home/dot_config/dcg/packs'), path.join(dcgDir, 'packs'), { recursive: true });
+    fs.cpSync(path.join(repo, 'home/dot_config/mise/conf.d/dcg/packs'), path.join(dcgDir, 'packs'), { recursive: true });
     return home;
 }
 

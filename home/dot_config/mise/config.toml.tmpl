@@ -172,6 +172,9 @@ trusted_config_paths = [
     '{{ joinPath .chezmoi.homeDir "dev" }}',
     '{{ joinPath .chezmoi.homeDir "repos" "drew" }}',
     '{{ joinPath .chezmoi.homeDir "repos" "worktrees" }}',
+    # Machine modules (conf.d/<name>/mise.<name>.toml). mise 2026.12 already trusts global
+    # conf.d by path; listed so selecting a module never needs `mise trust` if that changes.
+    '{{ joinPath .chezmoi.homeDir ".config" "mise" "conf.d" }}',
 ]
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
 

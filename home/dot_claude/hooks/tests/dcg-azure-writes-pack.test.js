@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PACK = path.join(__dirname, '..', '..', '..', 'dot_config', 'dcg', 'packs', 'azure-writes.yaml');
+const PACK = path.join(__dirname, '..', '..', '..', 'dot_config', 'mise', 'conf.d', 'dcg', 'packs', 'azure-writes.yaml');
 
 function rule(name) {
     const text = fs.readFileSync(PACK, 'utf8');

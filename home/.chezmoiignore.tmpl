@@ -79,6 +79,9 @@ Library
 
 {{ if ne .chezmoi.os "windows" }}
 .chezmoiscripts/windows/**
+# The mise dcg module (.config/mise/conf.d/dcg) links these on Mac and Linux.
+.config/dcg
+.config/dcg/**
 .chezmoiscripts/**/*.ps1
 .chezmoiscripts/**/*.ps1.tmpl
 .config/windows_terminal
@@ -89,6 +92,9 @@ AppData
 .chezmoiscripts/**/*.sh
 .chezmoiscripts/**/*.sh.tmpl
 **/.DS_Store
+# chezmoi writes .config/dcg here; the mise module is for Mac and Linux.
+.config/mise/conf.d/dcg
+.config/mise/conf.d/dcg/**
 .bash_aliases
 .config/1Password
 .config/1Password/**

@@ -33,7 +33,7 @@ exit $rc
 [tasks."test:hooks"]
 dir = "home/dot_claude/hooks"
 run = "node --test 'tests/*.test.js'"
-sources = ["**/*", "../../dot_config/dcg/packs/**"]
+sources = ["**/*", "../../dot_config/mise/conf.d/dcg/packs/**"]
 
 # oxlint's existing findings are warnings, which exit 0.
 [tasks."lint:oxlint"]
