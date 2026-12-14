@@ -141,3 +141,13 @@ test('mac: the Windows filesystem semantic check is off', { todo: abortsOnFixtur
 test('wsl: the Windows filesystem semantic check stays on', { todo: abortsOnFixture }, () => {
     assert.equal(decide('wsl', windowsFalsePositive).rule, 'windows.filesystem:windows-filesystem-semantic-unverified');
 });
+
+// Windows writes ~/.config/dcg through one stub per module file, so a new pack needs a stub there too.
+test('every dcg module pack has a Windows stub that includes it', () => {
+    const packs = fs.readdirSync(path.join(repo, 'home/dot_config/mise/conf.d/dcg/packs'));
+    const stubs = path.join(repo, 'home/dot_config/dcg/packs');
+    assert.deepEqual(fs.readdirSync(stubs).sort(), packs.map(p => `${p}.tmpl`).sort());
+    for (const p of packs) {
+        assert.match(fs.readFileSync(path.join(stubs, `${p}.tmpl`), 'utf8'), new RegExp(`include "dot_config/mise/conf\\.d/dcg/packs/${p.replace('.', '\\.')}"`));
+    }
+});
