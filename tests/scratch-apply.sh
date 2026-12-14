@@ -9,7 +9,7 @@
 # does not hit GitHub's anonymous rate limit. A target chezmoi does not manage here (ignored for
 # this data) fails apply with "not managed", which is itself the answer.
 #
-# Run: mise run test:apply -- [--work] [--home <dir>] <target>...
+# Run: mise run tool:apply -- [--work] [--home <dir>] <target>...
 #      targets are relative to the home, such as .t3/service.env
 set -euo pipefail
 

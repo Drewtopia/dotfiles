@@ -55,6 +55,6 @@ run = "git ls-files -z ':!home/dot_claude/hooks/executable_git-commit-precheck.s
 depends = ["test:*", "lint:*"]
 
 # Not part of check: it applies to a scratch home. See tests/scratch-apply.sh.
-[tasks."test:apply"]
+[tasks."tool:apply"]
 run = "bash tests/scratch-apply.sh"
 raw = true
