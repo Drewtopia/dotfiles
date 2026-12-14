@@ -1,5 +1,6 @@
-{{- /* This machine's name for its per-machine files in hub (claude/settings.<name>.json,
-       workflows/<name>/): work on a work machine, mac on any other macOS, else nothing. */ -}}
+{{- /* This machine's name for its per-machine files in hub (claude/settings.<name>.json):
+       work on a work machine, mac on any other macOS, else nothing. Where it is empty,
+       T3 gets no hub workflows either. */ -}}
 {{- if .work -}}
 work
 {{- else if eq .chezmoi.os "darwin" -}}
