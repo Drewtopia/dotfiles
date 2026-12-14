@@ -1,13 +1,14 @@
-{{- /* This machine's T3 workflows folder in hub, or nothing. ~/.t3/workflows links here;
-       .chezmoiignore leaves ~/.t3 alone when this is empty, since an empty symlink_
-       render deletes the target. Also empty while ~/.t3/workflows is a real folder:
-       chezmoi would delete it, workflow files included, to put the link there.
+{{- /* hub's T3 workflows folder, which every machine loads, or nothing. ~/.t3/workflows links
+       here; .chezmoiignore leaves ~/.t3 alone when this is empty, since an empty symlink_
+       render deletes the target. Empty unless hub-machine names this machine and the folder
+       holds a top-level .ts file: before that layout, hub kept them in per-machine
+       subfolders, and T3 would load nothing. Also empty while ~/.t3/workflows is a real
+       folder: chezmoi would delete it, workflow files included, to put the link there.
        Moving that folder aside is a step for Drew. */ -}}
-{{- $name := includeTemplate "hub-machine" . -}}
-{{- if $name -}}
-{{-   $path := joinPath .chezmoi.homeDir ".hub" "workflows" $name -}}
+{{- if includeTemplate "hub-machine" . -}}
+{{-   $path := joinPath .chezmoi.homeDir ".hub" "workflows" -}}
 {{-   $live := lstat (joinPath .chezmoi.homeDir ".t3" "workflows") -}}
-{{-   if and (stat $path) (not (and $live (eq $live.type "dir"))) -}}
+{{-   if and (glob (joinPath $path "*.ts")) (not (and $live (eq $live.type "dir"))) -}}
 {{-     $path -}}
 {{-   end -}}
 {{- end -}}
