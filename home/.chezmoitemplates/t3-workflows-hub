@@ -1,9 +1,11 @@
 {{- /* hub's T3 workflows folder, or nothing where this machine gets none (hub-machine is
        empty, or there is no hub clone). T3 loads it through T3CODE_WORKFLOWS in
-       ~/.t3/service.env; .chezmoiignore leaves ~/.t3 alone when this is empty. */ -}}
+       ~/.t3/service.env; .chezmoiignore leaves ~/.t3 alone when this is empty.
+       Also empty until the folder holds a top-level .ts file: hub's older layout kept
+       workflows in subfolders, which T3 skips, beside a test .mjs that T3 would try to load. */ -}}
 {{- if includeTemplate "hub-machine" . -}}
 {{-   $path := joinPath .chezmoi.homeDir ".hub" "workflows" -}}
-{{-   if stat $path -}}
+{{-   if glob (joinPath $path "*.ts") -}}
 {{-     $path -}}
 {{-   end -}}
 {{- end -}}
