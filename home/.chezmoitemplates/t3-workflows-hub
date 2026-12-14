@@ -1,0 +1,13 @@
+{{- /* This machine's T3 workflows folder in hub, or nothing. ~/.t3/workflows links here;
+       .chezmoiignore leaves ~/.t3 alone when this is empty, since an empty symlink_
+       render deletes the target. Also empty while ~/.t3/workflows is a real folder:
+       chezmoi would delete it, workflow files included, to put the link there.
+       Moving that folder aside is a step for Drew. */ -}}
+{{- $name := includeTemplate "hub-machine" . -}}
+{{- if $name -}}
+{{-   $path := joinPath .chezmoi.homeDir ".hub" "workflows" $name -}}
+{{-   $live := lstat (joinPath .chezmoi.homeDir ".t3" "workflows") -}}
+{{-   if and (stat $path) (not (and $live (eq $live.type "dir"))) -}}
+{{-     $path -}}
+{{-   end -}}
+{{- end -}}

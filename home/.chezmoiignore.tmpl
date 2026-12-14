@@ -141,6 +141,11 @@ README.md
 .hub
 {{ end }}
 
+# ~/.t3/workflows links to this machine's workflows in hub; see t3-workflows-hub.
+{{ if not (includeTemplate "t3-workflows-hub" .) }}
+.t3
+{{ end }}
+
 # Claude
 {{- if and (eq .chezmoi.os "windows") .work }}
 # Claude Code is not used on the work Windows host.
