@@ -34,6 +34,15 @@ const missing = body => HEADINGS.filter(h => !new RegExp(`^${h}\\b`, 'm').test(b
 
 function run(input, deps = {}) {
     const read = deps.readFile || (p => fs.readFileSync(p, 'utf8'));
+    // T3's pull_request_create/update, run as their own PreToolUse hook: the PR body is `body`.
+    if (/pull_request_(create|update)$/.test(input?.tool_name || '')) {
+        const body = input.tool_input?.body;
+        if (typeof body !== 'string' || !missing(body).length) return { exitCode: 0 };
+        return {
+            exitCode: 2,
+            stderr: `🛑 BLOCKED: the PR body is missing ${missing(body).join(', ')}. Write it with the mattpocock-skills:pr skill.`,
+        };
+    }
     const cmd = getCommand(input);
     if (!cmd || !/gh\s+pr\s+create/.test(cmd)) return { exitCode: 0 };
     const call = prCreate(cmd);
@@ -67,4 +76,18 @@ function run(input, deps = {}) {
     };
 }
 
-module.exports = { run, prCreate, missing };
+/** Run on its own (T3's PR tools): the dispatcher's flag check and block-on-throw apply. */
+const standalone = input => require('../pre-bash-dispatcher').runChecks(input, [{ id: 'pre:bash:gate-pr-body', run }]);
+
+module.exports = { run, prCreate, missing, standalone };
+
+if (require.main === module) {
+    const { readStdin, parseInput } = require('../lib/hook-io');
+    readStdin()
+        .then(raw => standalone(parseInput(raw)))
+        .catch(err => ({ exitCode: 2, stderr: `[hook] gate-pr-body errored: ${err && err.message}` }))
+        .then(res => {
+            if (res.exitCode === 2 && res.stderr) process.stderr.write(`${res.stderr}\n`);
+            process.exit(res.exitCode === 2 ? 2 : 0);
+        });
+}
