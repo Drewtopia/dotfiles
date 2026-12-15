@@ -129,8 +129,9 @@ P={{ primary_worktree_path }}
 exit 0
 """
 # Each new worktree clears the ones already merged, so they never pile up.
-# Dirty worktrees and anything under a day old are left alone.
-prune-merged = "wt step prune --yes"
+# Dirty worktrees and anything under a day old are left alone. No --yes: a candidate whose
+# project hooks aren't approved is skipped, not run unattended.
+prune-merged = "wt step prune"
 
 <% if .orcaHelpers -%>
 # A new worktree's Orca card: in progress, linked to the branch's gh<n> issue.
