@@ -59,41 +59,44 @@ test('gh pr create named inside an argument is text', () => {
     assert.equal(run(input('git commit -m "run gh pr create later"')).exitCode, 0);
 });
 
-const { spawnSync } = require('node:child_process');
-const path = require('node:path');
+const t3 = (tool, body) => ({ tool_name: `mcp__t3-code__${tool}`, tool_input: { body } });
 
-const tool = (name, body) => ({ tool_name: name, tool_input: { body } });
+test('T3 pull_request_create with all three headings passes', () => {
+    assert.equal(run(t3('pull_request_create', FULL)).exitCode, 0);
+});
 
-test('T3 pull_request_create and _update are gated on their body', () => {
-    for (const name of ['mcp__t3-code__pull_request_create', 'mcp__t3-code__pull_request_update']) {
-        assert.equal(run(tool(name, FULL)).exitCode, 0);
-        const res = run(tool(name, '## Summary\n'));
-        assert.equal(res.exitCode, 2);
+test('T3 pull_request_create and _update missing headings are blocked and name them', () => {
+    for (const tool of ['pull_request_create', 'pull_request_update']) {
+        const res = run(t3(tool, '## Summary\nx\n'));
+        assert.equal(res.exitCode, 2, tool);
         assert.match(res.stderr, /## Evidence, ## Merge Danger/);
     }
 });
 
-test('a T3 pull_request_update with no body passes', () => {
-    assert.equal(run(tool('mcp__t3-code__pull_request_update')).exitCode, 0);
+test('T3 pull_request_update with no body (a title-only edit) passes', () => {
+    assert.equal(run({ tool_name: 'mcp__t3-code__pull_request_update', tool_input: { title: 't' } }).exitCode, 0);
 });
 
-const HOOK = path.join(__dirname, '../bash-checks/gate-pr-body.js');
-const hook = (payload, env = {}) =>
-    spawnSync(process.execPath, [HOOK], {
-        input: JSON.stringify(payload),
-        env: { ...process.env, HOOKS_DISABLED: '', ...env },
-        encoding: 'utf8',
-    });
-
-test('run on its own, the hook blocks with exit 2', () => {
-    const res = hook(tool('mcp__t3-code__pull_request_create', 'no headings'));
-    assert.equal(res.status, 2);
-    assert.match(res.stderr, /BLOCKED/);
+test('run on its own, the hook reads stdin and exits with the verdict', () => {
+    const { spawnSync } = require('node:child_process');
+    const path = require('node:path');
+    const hook = path.join(__dirname, '..', 'bash-checks', 'gate-pr-body.js');
+    const go = body =>
+        spawnSync(process.execPath, [hook], { input: JSON.stringify(t3('pull_request_create', body)), encoding: 'utf8' });
+    const blocked = go('no headings');
+    assert.equal(blocked.status, 2);
+    assert.match(blocked.stderr, /BLOCKED/);
+    assert.equal(go(FULL).status, 0);
 });
 
 test('run on its own, the hook is off when its flag is in HOOKS_DISABLED', () => {
-    const res = hook(tool('mcp__t3-code__pull_request_create', 'no headings'), {
-        HOOKS_DISABLED: 'pre:bash:gate-pr-body',
+    const { spawnSync } = require('node:child_process');
+    const path = require('node:path');
+    const hook = path.join(__dirname, '..', 'bash-checks', 'gate-pr-body.js');
+    const res = spawnSync(process.execPath, [hook], {
+        input: JSON.stringify(t3('pull_request_create', 'no headings')),
+        env: { ...process.env, HOOKS_DISABLED: 'pre:bash:gate-pr-body' },
+        encoding: 'utf8',
     });
     assert.equal(res.status, 0);
 });
