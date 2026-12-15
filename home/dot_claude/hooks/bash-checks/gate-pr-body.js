@@ -76,13 +76,18 @@ function run(input, deps = {}) {
     };
 }
 
-module.exports = { run, prCreate, missing };
+/** Run on its own (T3's PR tools): the dispatcher's flag check and block-on-throw apply. */
+const standalone = input => require('../pre-bash-dispatcher').runChecks(input, [{ id: 'pre:bash:gate-pr-body', run }]);
+
+module.exports = { run, prCreate, missing, standalone };
 
 if (require.main === module) {
     const { readStdin, parseInput } = require('../lib/hook-io');
-    readStdin().then(raw => {
-        const res = run(parseInput(raw));
-        if (res.stderr) process.stderr.write(`${res.stderr}\n`);
-        process.exit(res.exitCode);
-    });
+    readStdin()
+        .then(raw => standalone(parseInput(raw)))
+        .catch(err => ({ exitCode: 2, stderr: `[hook] gate-pr-body errored: ${err && err.message}` }))
+        .then(res => {
+            if (res.exitCode === 2 && res.stderr) process.stderr.write(`${res.stderr}\n`);
+            process.exit(res.exitCode === 2 ? 2 : 0);
+        });
 }

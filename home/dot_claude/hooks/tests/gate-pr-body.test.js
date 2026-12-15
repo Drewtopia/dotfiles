@@ -58,3 +58,53 @@ test('--web, stdin and an unreadable file allow', () => {
 test('gh pr create named inside an argument is text', () => {
     assert.equal(run(input('git commit -m "run gh pr create later"')).exitCode, 0);
 });
+
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
+
+const tool = (name, body) => ({ tool_name: name, tool_input: { body } });
+
+test('T3 pull_request_create and _update are gated on their body', () => {
+    for (const name of ['mcp__t3-code__pull_request_create', 'mcp__t3-code__pull_request_update']) {
+        assert.equal(run(tool(name, FULL)).exitCode, 0);
+        const res = run(tool(name, '## Summary\n'));
+        assert.equal(res.exitCode, 2);
+        assert.match(res.stderr, /## Evidence, ## Merge Danger/);
+    }
+});
+
+test('a T3 pull_request_update with no body passes', () => {
+    assert.equal(run(tool('mcp__t3-code__pull_request_update')).exitCode, 0);
+});
+
+const HOOK = path.join(__dirname, '../bash-checks/gate-pr-body.js');
+const hook = (payload, env = {}) =>
+    spawnSync(process.execPath, [HOOK], {
+        input: JSON.stringify(payload),
+        env: { ...process.env, HOOKS_DISABLED: '', ...env },
+        encoding: 'utf8',
+    });
+
+test('run on its own, the hook blocks with exit 2', () => {
+    const res = hook(tool('mcp__t3-code__pull_request_create', 'no headings'));
+    assert.equal(res.status, 2);
+    assert.match(res.stderr, /BLOCKED/);
+});
+
+test('run on its own, the hook is off when its flag is in HOOKS_DISABLED', () => {
+    const res = hook(tool('mcp__t3-code__pull_request_create', 'no headings'), {
+        HOOKS_DISABLED: 'pre:bash:gate-pr-body',
+    });
+    assert.equal(res.status, 0);
+});
+
+test('run on its own, a check that throws blocks', () => {
+    const { standalone } = require('../bash-checks/gate-pr-body');
+    const res = standalone({
+        get tool_name() {
+            throw new Error('boom');
+        },
+    });
+    assert.equal(res.exitCode, 2);
+    assert.match(res.stderr, /gate-pr-body errored: boom/);
+});
