@@ -86,7 +86,10 @@ lefthook = "latest"
 # skills), so sessions don't each start a Playwright MCP server.
 "npm:@playwright/cli" = "latest"
 "npm:ctx7" = "latest"
+# Claude Code's typescript-lsp plugin runs typescript-language-server, which
+# needs typescript beside it.
 "npm:typescript" = "latest"
+"npm:typescript-language-server" = "latest"
 {{- if not (and (eq .chezmoi.os "windows") .work) }}
 # Codex isn't used on work Windows.
 "npm:@openai/codex" = "latest"
