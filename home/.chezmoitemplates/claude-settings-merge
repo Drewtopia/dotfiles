@@ -230,7 +230,7 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
     ],
     "UserPromptExpansion": [
       {
-        "matcher": "edit-governance|audit-rules-and-skills|reorganize-memory",
+        "matcher": "edit-governance|reorganize-memory",
         "hooks": [
           {
             "type": "command",

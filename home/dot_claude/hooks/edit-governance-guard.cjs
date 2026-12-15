@@ -8,7 +8,7 @@ const path = require('path');
 
 const UNLOCK_MS = 2 * 60 * 60 * 1000;
 const MARKER_DIR = path.join(os.homedir(), '.claude', 'governance-unlock');
-const UNLOCKING = new Set(['edit-governance', 'audit-rules-and-skills', 'reorganize-memory']);
+const UNLOCKING = new Set(['edit-governance', 'reorganize-memory']);
 
 const GOVERNED = [
     /\/\.github\/workflows\//,
