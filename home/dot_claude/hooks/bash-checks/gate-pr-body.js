@@ -34,6 +34,15 @@ const missing = body => HEADINGS.filter(h => !new RegExp(`^${h}\\b`, 'm').test(b
 
 function run(input, deps = {}) {
     const read = deps.readFile || (p => fs.readFileSync(p, 'utf8'));
+    // T3's pull_request_create/update, run as their own PreToolUse hook: the PR body is `body`.
+    if (/pull_request_(create|update)$/.test(input?.tool_name || '')) {
+        const body = input.tool_input?.body;
+        if (typeof body !== 'string' || !missing(body).length) return { exitCode: 0 };
+        return {
+            exitCode: 2,
+            stderr: `🛑 BLOCKED: the PR body is missing ${missing(body).join(', ')}. Write it with the mattpocock-skills:pr skill.`,
+        };
+    }
     const cmd = getCommand(input);
     if (!cmd || !/gh\s+pr\s+create/.test(cmd)) return { exitCode: 0 };
     const call = prCreate(cmd);
@@ -68,3 +77,12 @@ function run(input, deps = {}) {
 }
 
 module.exports = { run, prCreate, missing };
+
+if (require.main === module) {
+    const { readStdin, parseInput } = require('../lib/hook-io');
+    readStdin().then(raw => {
+        const res = run(parseInput(raw));
+        if (res.stderr) process.stderr.write(`${res.stderr}\n`);
+        process.exit(res.exitCode);
+    });
+}
