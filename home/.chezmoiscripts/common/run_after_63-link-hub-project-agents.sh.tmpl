@@ -1,0 +1,46 @@
+{{- if ne .chezmoi.os "windows" -}}
+{{- if .work -}}
+#!/usr/bin/env bash
+# Links a hub project's agents (hub projects/<name>/agents/*.md) into the
+# .claude/agents of each repo under ~/dev whose CLAUDE.local.md links to that
+# project's notes (hub projects/<name>.md). That link is the one record of which
+# repo a hub project belongs to, so this script needs no repo names of its own.
+# Linked per file, not as a folder: the repo's .claude is untracked and may hold
+# agents of its own. A name already taken is left alone, and a link whose hub
+# agent was deleted is removed.
+# run_after, not run_onchange: a hub pull adds agents without changing this source.
+hub="$HOME/repos/drew/hub/projects"
+[ -d "$hub" ] || exit 0
+hub=$(cd "$hub" && pwd -P)
+
+for notes in "$HOME"/dev/*/CLAUDE.local.md; do
+    [ -L "$notes" ] || continue
+    target=$(realpath "$notes" 2>/dev/null) || continue
+    case "$target" in "$hub"/*.md) ;; *) continue ;; esac
+    agents="${target%.md}/agents"
+    dir="$(dirname "$notes")/.claude/agents"
+
+    if [ -d "$agents" ]; then
+        mkdir -p "$dir"
+        for agent in "$agents"/*.md; do
+            [ -f "$agent" ] || continue
+            link="$dir/$(basename "$agent")"
+            if [ -L "$link" ] && [ "$(readlink "$link")" = "$agent" ]; then
+                continue
+            elif [ -e "$link" ] || [ -L "$link" ]; then
+                echo "[hub-agents] $link already exists, not linked"
+            else
+                ln -s "$agent" "$link" && echo "[hub-agents] linked $link"
+            fi
+        done
+    fi
+
+    for link in "$dir"/*.md; do
+        [ -L "$link" ] && [ ! -e "$link" ] || continue
+        case "$(readlink "$link")" in
+            "$hub"/*) rm "$link" && echo "[hub-agents] unlinked $link (gone from hub)" ;;
+        esac
+    done
+done
+{{- end }}
+{{- end }}
