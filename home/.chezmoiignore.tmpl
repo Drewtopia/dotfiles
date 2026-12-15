@@ -71,7 +71,7 @@ Library
 {{ end }}
 
 # Work-only encrypted files: skipped off work machines and until the age key is restored.
-{{ if or (not .work) (not (stat (joinPath .chezmoi.homeDir ".config/chezmoi/key.txt"))) }}
+{{ if or (not .work) (not (stat (joinPath .chezmoi.homeDir ".config/chezmoi/key.pq.txt"))) }}
 .config/worktrunk/work.toml
 .config/fnox/work.toml
 .config/git/azrepos.inc
