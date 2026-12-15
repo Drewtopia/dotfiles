@@ -11,7 +11,7 @@ skill_repos:
       - cursor
       - github-copilot
     skills:
-      - "*"
+      - '*'
   - repo: mattpocock/skills
     # Only skills the mattpocock-skills plugin omits: a bare copy of a plugin
     # skill would shadow the namespaced one. in-progress/ is unstable upstream.
@@ -27,6 +27,12 @@ skill_repos:
       - claude-handoff
       - ea
       - software-factory
+      # ea reads these by path (../retro/SKILL.md), so they sit beside it
+      # despite shadowing their plugin twins.
+      - retro
+      - to-spec
+      - to-tickets
+      - implement-spec
   - repo: github/awesome-copilot
     skills:
       - conventional-commit
