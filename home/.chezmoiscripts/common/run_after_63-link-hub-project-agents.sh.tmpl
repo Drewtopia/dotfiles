@@ -1,26 +1,8 @@
 {{- if ne .chezmoi.os "windows" -}}
 {{- if .work -}}
 #!/usr/bin/env bash
-# Links a hub project's agents (hub projects/<name>/agents/*.md) into the
-# .claude/agents of each repo under ~/dev whose CLAUDE.local.md links to that
-# project's notes (hub projects/<name>.md). That link is the one record of which
-# repo a hub project belongs to, so this script needs no repo names of its own.
-# Linked per file, not as a folder: the repo's .claude is untracked and may hold
-# agents of its own. A name already taken is left alone, and a link whose hub
-# agent was deleted is removed.
-# run_after, not run_onchange: a hub pull adds agents without changing this source.
-# Existing mechanisms, and why each falls short:
-# - dot_claude/symlink_agents (~/.claude/agents -> hub agents): user level, so
-#   every agent there loads in every repo, not only in its project's repo.
-# - run_after_62-link-hub-skills: same per-file link, skip-taken and
-#   remove-dangling loop, but for one fixed target (~/.claude/skills) on
-#   personal and work machines. This one finds its targets per repo from the
-#   CLAUDE.local.md links and runs on work machines only; folding it in would
-#   put two unrelated loops behind one machine gate.
-# - A chezmoi symlink_ entry per repo: this public source would have to name the
-#   work repo.
-# - Worktrunk post-create hooks: run when a worktree is made, not on a hub pull,
-#   and never in the main checkout, so new hub agents would not arrive.
+# Links hub projects/<name>/agents/*.md into each ~/dev repo whose CLAUDE.local.md
+# links to projects/<name>.md. Per file: the repo's .claude may hold its own agents.
 hub="$HOME/repos/drew/hub/projects"
 [ -d "$hub" ] || exit 0
 hub=$(cd "$hub" && pwd -P)
