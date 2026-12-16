@@ -62,13 +62,14 @@ function checkedText(command) {
     const written = stripped
         .split('\n')
         .filter(line => line.includes('<<'))
-        .flatMap(line => [...line.matchAll(/(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;&|<>'"]+)/g)].map(m => path.basename(m[1])));
+        .flatMap(line =>
+            [...line.matchAll(/(?:>|\btee\s+(?:-a\s+)?)\s*([^\s;&|<>'"]+)/g)].map(m => path.basename(m[1])),
+        );
     const runs = written.some(f => stripped.split(f).length > 2);
     return runs ? command : stripped;
 }
 
-const asksFor =(prompts, re) =>
-    prompts.some(p => p.split(/[.!?\n]+/).some(s => re.test(s) && !NEGATION.test(s)));
+const asksFor = (prompts, re) => prompts.some(p => p.split(/[.!?\n]+/).some(s => re.test(s) && !NEGATION.test(s)));
 
 function run(input, deps = {}) {
     const config = deps.config || loadConfig();

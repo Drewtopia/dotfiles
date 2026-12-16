@@ -7,7 +7,7 @@ Drew's dotfiles, managed with [`chezmoi`](https://github.com/twpayne/chezmoi).
 Full setup on macOS, Windows 11 and WSL2 Ubuntu; a minimal shell-only setup on
 Proxmox VE hosts and Debian/Ubuntu LXC containers. Machine tiers, supported
 Linux versions and where each tool comes from are in
-[docs/reference/package-sources.md](docs/reference/package-sources.md).
+[package-sources.md](https://github.com/Drewtopia/hub/blob/main/docs/dotfiles/reference/package-sources.md).
 
 ## Fresh-machine bootstrap
 

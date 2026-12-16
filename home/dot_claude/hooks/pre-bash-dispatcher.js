@@ -11,9 +11,9 @@ const CHECKS = [
     'pre:bash:gate-governance-writes',
     'pre:bash:gate-push-convention',
     'pre:bash:gate-commit-not-protected',
-    'pre:bash:gate-vault-commit',
+    'pre:bash:gate-blocked-issue-close',
+    'pre:bash:gate-pr-body',
     'pre:bash:gate-uat-live-ports',
-    'pre:bash:block-pipe-to-tail',
 ].map(id => ({
     id,
     run: input => require(`./bash-checks/${id.slice('pre:bash:'.length)}`).run(input),
@@ -40,7 +40,6 @@ async function main() {
         if (res.stderr) process.stderr.write(res.stderr + '\n');
         process.exit(2);
     }
-    process.stdout.write(raw);
     process.exit(0);
 }
 

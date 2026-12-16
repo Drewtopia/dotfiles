@@ -38,12 +38,26 @@ chezmoi = "latest"
 "aqua:FiloSottile/age" = "latest"
 "aqua:dundee/gdu" = "latest"
 "aqua:golangci/golangci-lint" = "latest"
-"aqua:gitleaks/gitleaks" = "latest"
+# Held to 1.x: v2 drops `git --staged`, which the Claude commit precheck runs.
+betterleaks = "1"
+# lefthook: git hooks. The global git config's hook.personal-* entries run
+# ~/.config/lefthook/lefthook-personal.yml in every repo.
+lefthook = "latest"
+# redact: masks secrets and names before Claude reads them; the redact Claude plugin calls it.
+"github:Drewtopia/redact" = "latest"
 "aqua:koalaman/shellcheck" = "latest"
+# shfmt: the Claude post-edit hook formats shell scripts with it.
+"aqua:mvdan/sh" = "latest"
+"aqua:astral-sh/ruff" = "latest"
 "aqua:topgrade-rs/topgrade" = "latest"
 "aqua:mikefarah/yq" = "latest"
 "aqua:alexpasmantier/television" = "latest"
 "aqua:biomejs/biome" = "latest"
+# oxlint lints JS and TS; oxfmt formats those plus JSON, YAML, TOML, Markdown and CSS. Global
+# so a repo with no node_modules of its own can use them. This oxfmt binary has no
+# --stdin-filepath or --lsp; an editor that needs either wants `npm:oxfmt` instead.
+"aqua:oxc-project/oxc/oxlint" = "latest"
+"aqua:oxc-project/oxc/oxfmt" = "latest"
 "aqua:orhun/git-cliff" = "latest"
 # moon: monorepo task runner. The global launcher proxies to each project's
 # pinned @moonrepo/cli version. Installed via mise so it lands in the whitelisted
@@ -53,12 +67,12 @@ chezmoi = "latest"
 # Installs under MISE_DATA_DIR (whitelisted on locked-down work machines),
 # unlike GitLens's bundled gk.exe at %APPDATA%\Code\User\globalStorage\...
 "github:gitkraken/gk-cli" = "latest"
+{{- if eq .chezmoi.os "windows" }}
 # dcg: Claude Code PreToolUse guard against destructive shell commands. Not in aqua-registry.
 # dcg owns its hook entry in ~/.claude/settings.json and points it at its own binary on each
 # hook call; one call after install moves it off the version an upgrade just pruned.
-{{- if ne .chezmoi.os "windows" }}
-"github:Dicklesworthstone/destructive_command_guard" = { version = "latest", postinstall = "printf '%s' '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"true\"},\"hook_event_name\":\"PreToolUse\"}' | dcg >/dev/null 2>&1 || true" }
-{{- else }}
+# Windows only: elsewhere settings.json links to a hand-kept file, and any dcg run would
+# write its hook entry back into it.
 # NOTE: mise runs a Windows postinstall under `cmd /c`, which has no printf.
 "github:Dicklesworthstone/destructive_command_guard" = { version = "latest", postinstall = 'echo {"tool_name":"Bash","tool_input":{"command":"true"},"hook_event_name":"PreToolUse"}| dcg >NUL 2>&1 & exit /b 0' }
 {{- end }}
@@ -72,7 +86,10 @@ chezmoi = "latest"
 # skills), so sessions don't each start a Playwright MCP server.
 "npm:@playwright/cli" = "latest"
 "npm:ctx7" = "latest"
+# Claude Code's typescript-lsp plugin runs typescript-language-server, which
+# needs typescript beside it.
 "npm:typescript" = "latest"
+"npm:typescript-language-server" = "latest"
 {{- if not (and (eq .chezmoi.os "windows") .work) }}
 # Codex isn't used on work Windows.
 "npm:@openai/codex" = "latest"
@@ -110,6 +127,13 @@ atuin = "latest"
 # NOTE: tokei publishes no binaries after 12.1.2; aqua rejects later versions as cargo-only.
 "cargo:tokei" = "latest"
 {{ end -}}
+# fj (forgejo-cli) releases live on Codeberg, so its github-style backend is forgejo:.
+{{ if eq .chezmoi.os "darwin" -}}
+# NOTE: forgejo-cli publishes no macOS binaries (linux amd64/arm64 and windows amd64 only).
+"cargo:forgejo-cli" = "latest"
+{{ else -}}
+"forgejo:forgejo-contrib/forgejo-cli" = "latest"
+{{ end -}}
 
 {{ if not (or (eq .chezmoi.os "windows") (and (eq .chezmoi.os "linux") (eq .chezmoi.arch "arm64"))) -}}
 # jless ships binaries for macOS and linux/amd64 only
@@ -136,13 +160,24 @@ GIT_CLIFF_TEMPLATES_DIR = "{{ joinPath .chezmoi.homeDir ".config" "git-cliff" "t
 
 [settings]
 experimental = true
+# Keeps `mise exec` (git hooks, moon) on mise's node, not apt's /usr/bin/node.
+activate_aggressive = true
 
 # Project configs under these folders load without a trust prompt, including
-# repos cloned there later. Only my own repos live there; anything else gets
-# a per-file `mise trust`. Global-only, so a repo can't set it for itself.
+# repos cloned there later. Repos sit in ghq layout (~/repos/<host>/<owner>/<repo>).
+# Only repos I own or work on live under these: my own on GitHub, hub at
+# repos/drew until its ~/.hub links move, worktrees, and on work machines the
+# Azure DevOps host, which also holds work repos with no remote. Anything else
+# gets a per-file `mise trust`. Global-only, so a repo can't set it for itself.
+# dev/worktrees holds worktrees from before the move to ~/repos; drop it once empty.
 trusted_config_paths = [
-    '{{ joinPath .chezmoi.homeDir "Developer" }}',
-    '{{ joinPath .chezmoi.homeDir "dev" }}',
+    '{{ joinPath .chezmoi.homeDir "dev" "worktrees" }}',
+{{- if .work }}
+    '{{ joinPath .chezmoi.homeDir "repos" "dev.azure.com" }}',
+{{- end }}
+    '{{ joinPath .chezmoi.homeDir "repos" "github.com" "Drewtopia" }}',
+    '{{ joinPath .chezmoi.homeDir "repos" "drew" }}',
+    '{{ joinPath .chezmoi.homeDir "repos" "worktrees" }}',
 ]
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
 
@@ -155,10 +190,20 @@ env_cache_ttl = '1h'
 # Unix too — explicit `mise install` / `mise x` still auto-install.
 not_found_auto_install = false
 
-# Avoid opportunistic GitHub version checks during normal use; refresh on `mise upgrade`.
-prefer_offline = true
+# Re-check remote versions at most once a day. Not prefer_offline: it keeps an
+# expired cache forever, so `mise upgrade` (and T3's provider update) silently no-op.
 fetch_remote_versions_cache = '24h'
 
+# mise hides releases younger than its cooldown. redact is my own tool, and its
+# Claude mod auto-updates at once, so the binary must not lag behind it.
+minimum_release_age_excludes = ['github:Drewtopia/redact']
+
+{{ if .personal -}}
+# Where GITHUB_TOKEN is unset, as in agent sessions, mise asks fnox for it, which
+# reads 1Password on use.
+github.credential_command = 'fnox get GITHUB_TOKEN'
+
+{{ end -}}
 {{ if eq .chezmoi.os "windows" -}}
 # Windows-only: process spawn is ~10x more expensive than fork on Unix, and
 # `mise activate pwsh` installs prompt/chpwd hooks that oh-my-posh re-fires on every

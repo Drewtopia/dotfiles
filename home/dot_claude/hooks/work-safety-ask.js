@@ -27,7 +27,12 @@ function publishedBefore(input, filePath) {
         const content = entry?.message?.content;
         if (!Array.isArray(content)) continue;
         for (const c of content) {
-            if (c?.type === 'tool_use' && c.name === 'Artifact' && c.id !== input.tool_use_id && c.input?.file_path === filePath)
+            if (
+                c?.type === 'tool_use' &&
+                c.name === 'Artifact' &&
+                c.id !== input.tool_use_id &&
+                c.input?.file_path === filePath
+            )
                 calls.add(c.id);
             if (c?.type === 'tool_result' && !c.is_error && !DENIED.test(resultText(c))) published.add(c.tool_use_id);
         }
@@ -56,7 +61,7 @@ function decide(input) {
     // Matched by verb, not by a name list: the server has renamed its tools before.
     if (/^mcp__.+__wit_\w*(?:create|update|write|add|link|comment)/.test(tool) && !/__wit_(?:list|get)_/.test(tool))
         return ask(
-            'Azure work-item write: the board is the team\'s, and Drew writes there. Instead, draft the ' +
+            "Azure work-item write: the board is the team's, and Drew writes there. Instead, draft the " +
                 'change (fields, comment text) in your reply for Drew to post or approve.',
         );
 

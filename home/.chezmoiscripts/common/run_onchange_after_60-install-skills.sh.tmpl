@@ -1,7 +1,7 @@
 {{- if ne .chezmoi.os "windows" -}}
 {{- if .dev_computer -}}
 #!/usr/bin/env bash
-# Reconcile agent skills against .chezmoidata/skills.yaml via `npx skills`.
+# Reconcile agent skills against .chezmoidata/ai/skills.yaml via `npx skills`.
 # Replaces the old static $mattSkills list in .chezmoiexternal.toml.tmpl,
 # which went stale every time Pocock refactored upstream. The CLI tracks
 # whatever's currently in each declared repo.
@@ -13,7 +13,7 @@
 # mattpocock-skills plugin instead.
 #
 # run_onchange: fires only when this rendered script changes, i.e. when
-# .chezmoidata/skills.yaml changes the declared repo/skill set. Its job is
+# .chezmoidata/ai/skills.yaml changes the declared repo/skill set. Its job is
 # ADDING newly-declared skills. Ongoing UPDATES are owned by topgrade's
 # native `skills` step (17.7.0+, see .chezmoitemplates/topgrade.toml), which
 # forgets the `--agent` pin and relinks into Claude; reconcile-claude-skills
@@ -26,9 +26,11 @@ fi
 
 # Per-repo failures must not abort siblings. No set -e; explicit || log.
 {{- range .skill_repos }}
+{{- if or (not (hasKey . "host")) (dig .host true $) }}
 echo "[skills] {{ .repo }}{{ if hasKey . "agents" }} ({{ .agents | join ", " }}){{ end }}: {{ .skills | join ", " }}"
 npx -y skills add {{ .repo }} -g -y{{ if hasKey . "agents" }} --agent {{ .agents | join " " }}{{ end }} --skill '{{ .skills | join "' '" }}' \
     || echo "[skills] {{ .repo }}: install failed (continuing)"
+{{- end }}
 {{- end }}
 
 # Sweep up empty skill directories that `npx skills add` leaves behind

@@ -1,15 +1,13 @@
 {{- if and (eq .chezmoi.os "windows") (not .work) -}}
-# Sync ~/.claude/settings.json (Windows counterpart of the modify_ path).
+# Sync ~/.claude/settings.json on Windows, where it is still merged. Elsewhere
+# it links to a settings file in hub (dot_claude/symlink_settings.json.tmpl).
 #
-# chezmoi cannot manage this target on Windows. Executing the modify_ script
-# needs [interpreters.json], and registering that extension makes chezmoi
-# consume the `.json` and derive the target `~/.claude/settings` instead --
-# which `.chezmoiignore` then drops. Unix has no such problem: it runs the
-# script from its shebang, so no interpreter is registered there.
+# chezmoi cannot manage this target on Windows. A modify_ script would need
+# [interpreters.json], and registering that extension makes chezmoi consume
+# the `.json` and derive the target `~/.claude/settings` instead -- which
+# `.chezmoiignore` then drops.
 #
-# So run the same script from here. It is shared verbatim via
-# .chezmoitemplates/claude-settings-merge, which the modify_ entry also
-# includes, so both platforms stay on one source of truth.
+# So run the merge script from .chezmoitemplates/claude-settings-merge here.
 #
 # ASCII-only: chezmoi writes scripts as UTF-8 without BOM, and PowerShell
 # defaults to CP1252 parsing on Windows, which mangles multi-byte chars.

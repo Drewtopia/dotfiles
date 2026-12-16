@@ -6,7 +6,8 @@ import = ["./work.toml"]
 {{ end -}}
 # Secrets live in 1Password; this file holds only references (`fnox set NAME "Item/field"`),
 # never values. op reaches the 1Password app, so a secret resolves only while the app is
-# unlocked. The plain WORK_* defaults in work.toml need no provider and resolve unattended.
+# unlocked (darwin personal uses a service account instead, below). The plain WORK_*
+# defaults in work.toml need no provider and resolve unattended.
 default_provider = "op"
 
 # Memory-only secret cache. fnox resolves every declared secret eagerly, so a
@@ -24,6 +25,44 @@ enabled = true
 # `fnoxup` reaps them immediately; this is the passive backstop.
 idle_timeout = "30m"
 
+[mcp]
+tools = ["exec", "request_secret"]
+
+{{ if and .personal (eq .chezmoi.os "darwin") -}}
+# On darwin personal, op runs as the read-only service account for every fnox read, in
+# shells and agent sessions alike, so no read waits on a 1Password app approval. Its
+# token stays in the Keychain: fnox reads it per call, and env = false keeps it out of
+# shell integration, `fnox export` and `fnox exec` children, so an `op` they run still
+# goes through the app (the agent profile below is the one exception).
+[providers.keychain]
+type = "keychain"
+service = "fnox"
+
+# Claude and Codex set FNOX_PROFILE=agent, and fnox fails on an unknown profile, so this
+# profile must stay. It passes the token to `fnox exec` children (env = "exec", still not
+# to shells), so an agent's own `op` runs as the service account and sees only its vault.
+# The default profile's `fnox exec` keeps env = false.
+[profiles.agent.secrets]
+OP_SERVICE_ACCOUNT_TOKEN = { provider = "keychain", value = "OP_SERVICE_ACCOUNT_TOKEN", env = "exec" }
+
+{{ end -}}
 [providers.op]
 type = "1password"
-vault = "{{ .opVault }}"
+vault = "{{ template "op-token-vault" . }}"
+{{- if and .personal (eq .chezmoi.os "darwin") }}
+token = { secret = "OP_SERVICE_ACCOUNT_TOKEN" }
+{{- end }}
+{{- if .personal }}
+
+# Read from 1Password on use, never written to disk. Interactive shells load them through
+# `fnox activate`; agent sessions run `fnox exec -- <cmd>`.
+[secrets]
+{{- if eq .chezmoi.os "darwin" }}
+OP_SERVICE_ACCOUNT_TOKEN = { provider = "keychain", value = "OP_SERVICE_ACCOUNT_TOKEN", env = false }
+{{- end }}
+GITHUB_TOKEN = { value = "GitHub PAT/credential" }
+GEMINI_API_KEY = { value = "Gemini API Key/credential" }
+CONTEXT7_API_KEY = { value = "Context7 API Key/credential" }
+# Not a secret, but dotfiles is public. Only chezmoi reads it, for atuin's config, so no shell gets it.
+ATUIN_SYNC_ADDRESS = { value = "Atuin Sync Server/url", env = false, if_missing = "ignore" }
+{{- end }}

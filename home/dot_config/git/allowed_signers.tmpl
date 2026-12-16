@@ -1,5 +1,9 @@
-{{- if and (lookPath "op") .opVault -}}
-{{-   $signingKey := onepasswordRead (printf "op://%s/Git Signing Key/public key" .opVault) | trim -}}
+{{- /* From the local signing key when it exists, so an everyday apply needs no 1Password. */ -}}
+{{- $signingKey := includeTemplate "ssh-public-key" (dict "path" (joinPath .chezmoi.homeDir ".ssh" "git_signing")) -}}
+{{- if and (not $signingKey) (lookPath "op") .opVault -}}
+{{-   $signingKey = onepasswordRead (printf "op://%s/Git Signing Key/public key" .opVault) | trim -}}
+{{- end -}}
+{{- if $signingKey -}}
 # Local verification only; forges check the keys registered on the account.
 # Addresses and the key are read at apply time, so neither lands here.
 {{ .identity.email }} {{ $signingKey }}

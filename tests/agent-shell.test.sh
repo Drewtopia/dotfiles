@@ -14,13 +14,15 @@ fails=0
 zsh_run() { env -i HOME="$tmp" PATH="$PATH" ${1:+CLAUDECODE=1} zsh -c "cd \"\$HOME\" && $2" 2>&1; }
 check() { # check <name> <expected exit: 0|nonzero> <expected output substring> <agent> <command>
   local out rc
-  out=$(zsh_run "$4" "$5"); rc=$?
+  out=$(zsh_run "$4" "$5")
+  rc=$?
   local exit_ok=false
   if [ "$2" = 0 ]; then [ "$rc" -eq 0 ] && exit_ok=true; else [ "$rc" -ne 0 ] && exit_ok=true; fi
   if $exit_ok && [[ "$out" == *"$3"* ]]; then
     echo "ok   - $1"
   else
-    echo "FAIL - $1 (exit $rc): $out"; fails=$((fails + 1))
+    echo "FAIL - $1 (exit $rc): $out"
+    fails=$((fails + 1))
   fi
 }
 
@@ -29,4 +31,6 @@ check 'agent: unmatched glob runs' 0 'ran *.nomatch' 1 'echo ran *.nomatch'
 check 'default: echo === x still fails' nonzero 'not found' '' 'echo === x'
 check 'default: unmatched glob still aborts' nonzero 'no matches found' '' 'echo ran *.nomatch'
 
-[ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
+[ "$fails" -eq 0 ] && echo "all passed" || {
+  echo "$fails failed"; exit 1
+}

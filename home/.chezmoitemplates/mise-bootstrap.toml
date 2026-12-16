@@ -58,8 +58,10 @@
     "jump-desktop-connect"
     "keka"
     "keyclu"
+    "keymapp"
     "muzzle"
     "obsidian"
+    "openlogi"
     "orion"
     "plex"
     "raindropio"
@@ -68,7 +70,6 @@
     "spotify"
     "soundsource"
     "syntax-highlight"
-    "t3-code"
     "tailscale-app"
     "telegram"
     "transmission"
@@ -86,6 +87,8 @@
     "rcmd"
     "steam"
     "supasidebar" -}}
+{{- /* Nightly build: the plain t3-code cask installs the Beta app, and mise reinstalls whatever is listed. */ -}}
+{{- if dig "t3_code" true . }}{{ $casks = append $casks "t3-code@nightly" }}{{ end }}
 {{- /* "name;id": mise keys App Store apps by numeric ID; the name is a comment. */ -}}
 {{- $mas := list
     "Actions;1586435171"
@@ -95,7 +98,6 @@
     "Hyperduck;6444667067"
     "Just Press Record;1033342465"
     "Kagi Search;1622835804"
-    "keymapp;6472865291"
     "Noir;1592917505"
     "Obsidian Web Clipper;6720708363"
     "Pandan;1569600264"

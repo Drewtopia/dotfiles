@@ -56,6 +56,12 @@
 .claude/skills/writing-great-skills
 .agents/skills/writing-great-skills
 
+# chief-of-staff was renamed ea upstream; setup-pre-commit was deleted.
+.claude/skills/chief-of-staff
+.agents/skills/chief-of-staff
+.claude/skills/setup-pre-commit
+.agents/skills/setup-pre-commit
+
 # Skills the mattpocock-skills plugin ships (its plugin.json): a bare symlink
 # would shadow the namespaced one. Symlink only; the ~/.agents/skills payload
 # still serves Codex, Cursor and Copilot.
@@ -86,8 +92,6 @@
 .claude/skills/writing-fragments
 .claude/skills/writing-beats
 .claude/skills/writing-shape
-.claude/skills/find-skills
-.agents/skills/find-skills
 .claude/hooks/user-prompt-drift-check.js
 .claude/hooks/warn-derived-artifact.js
 .claude/hooks/warn-worktree-convention.js
@@ -110,9 +114,31 @@
 .claude/hooks/tests/pre-compact-snapshot.test.js
 # Retired: its block only made agents retry the same call.
 .claude/hooks/prior-decision-check.sh
+# Retired for hub's reply-links mod, which links a reply as it is recorded instead of
+# sending it back.
+.claude/hooks/stop-reply-paths.js
+.claude/hooks/tests/stop-reply-paths.test.js
 # Retired for permissions.deny Read rules in settings.json.
 .claude/hooks/block-secrets.js
 .claude/hooks/tests/block-secrets.test.js
+# Retired hooks whose settings entries the merge already strips; their files stayed behind.
+.claude/hooks/notify.js
+.claude/hooks/post-commit-clear-nudge.js
+.claude/hooks/session-start-git-status.js
+.claude/hooks/session-start-window-name.js
+.claude/hooks/stop-end-of-turn.js
+.claude/hooks/bash-checks/block-dangerous-commands.js
+.claude/hooks/tests/notify.test.js
+.claude/hooks/tests/post-commit-clear-nudge.test.js
+.claude/hooks/tests/session-start-git-status.test.js
+.claude/hooks/tests/session-start-window-name.test.js
+.claude/hooks/tests/stop-end-of-turn.test.js
+.claude/hooks/tests/block-dangerous-commands.test.js
+# Retired: CwdChanged's systemMessage never reaches Claude; the worktree-scope mod covers it.
+.claude/hooks/cwd-changed-worktree-check.js
+.claude/hooks/tests/cwd-changed-worktree-check.test.js
+# Renamed to public-leaks.toml when the precheck moved to betterleaks.
+.claude/hooks/public-leaks.gitleaks.toml
 .local/state/prior-decision-check
 
 # Retired: orca worktree ps / orca search cover it.
@@ -140,6 +166,26 @@
 .local/bin/t3-serve-tailnet
 Library/LaunchAgents/com.drew.t3-serve.plist
 
-# Retired: sessions end through T3, so /close and the script that ran it in Orca tabs go.
-.claude/skills/close
+# Retired: the script that ran /close in Orca tabs; sessions end through T3.
 .local/bin/closeout-tab
+
+# Retired with the claude-vault repo: memory moved to hub, so the vault CLI,
+# its sync command and its commit gate went too.
+.local/bin/cvault
+.claude/commands/vault-sync.md
+.claude/hooks/bash-checks/gate-vault-commit.js
+.claude/hooks/tests/gate-vault-commit.test.js
+
+# Retired: the pr-shepherd workflow in hub reviews, fixes and asks to merge every PR on
+# the personal repos, so the manual PR sweep went.
+.claude/commands/review-open-prs.md
+
+# Retired: the MISTAKES.md readback; hub dropped its SessionStart entry.
+.claude/hooks/session-start-mistakes.sh
+.claude/hooks/tests/session-start-mistakes.test.js
+
+# Retired so T3 Code's own worktrees work as designed: one told primary-checkout sessions to
+# pull, the other linked the primary's .claude/hooks into worktrees.
+.claude/hooks/session-start-behind.sh
+.claude/hooks/tests/session-start-behind.test.js
+.claude/hooks/worktree-guidance-topup.sh

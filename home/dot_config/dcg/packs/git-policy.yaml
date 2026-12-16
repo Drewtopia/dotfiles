@@ -2,8 +2,8 @@ schema_version: 1
 id: drew.git_policy
 name: Git branch and worktree policy
 version: 1.0.0
-description: Pushes to protected branches, lease-forced pushes and hand-made worktrees. What the command text alone can show; state-based git checks stay in the Claude Code hooks.
-keywords: [git, push, worktree, main, master, develop]
+description: Pushes to protected branches and hand-made worktrees. What the command text alone can show; state-based git checks, such as which branch a --force-with-lease push may rewrite, stay in the Claude Code hooks.
+keywords: [git, push, worktree, main, master, develop, LEFTHOOK, GIT_CONFIG_GLOBAL]
 denial_banner: Git policy
 destructive_patterns:
   - name: push-protected-branch
@@ -11,18 +11,26 @@ destructive_patterns:
     severity: critical
     description: Pushes straight to main, master or develop.
     explanation: Open a pull request from a feature branch instead.
-  - name: push-force-with-lease
-    pattern: '\bgit\b(?:\s+\S+)*?\s+push\b[^\n;&|]*\s--force-with-lease\b'
+  # A speed bump for agents, not a security boundary: it catches the plain ways to skip
+  # lefthook-personal, not every trick.
+  - name: skip-hooks
+    pattern: '\bgit\b(?:\s+\S+)*?\s+(?:commit\b[^\n;&|]*?\s-[a-zA-Z]*n[a-zA-Z]*(?=\s|$)|(?:commit|push|merge|rebase|am|cherry-pick|revert)\b[^\n;&|]*?\s--no-verify\b|-c\s*[''"]?(?:hook\.|(?i:core\.hookspath))|config\b(?![^\n;&|]*\s(?:--get\S*|get|--list|list)\b)[^\n;&|]*\s(?:hook\.|(?i:core\.hookspath)))|\bLEFTHOOK=[''"]?(?:0|false)\b|\bGIT_CONFIG_GLOBAL='
+    executables: [git]
     severity: high
-    description: Force-pushes with a lease.
-    explanation: A lease still rewrites the remote branch. core.git allows it; this pack does not.
+    description: Skips git hooks with --no-verify, commit -n, LEFTHOOK=0, another global config, or a hook setting.
+    explanation: That skips lefthook-personal's checks on protected branches, secrets, and commit and branch names. Fix what the hook reports, or ask Drew to run the command himself.
   - name: worktree-add
     pattern: '\bgit\b(?:\s+\S+)*?\s+worktree\s+add\b'
     severity: high
     description: Makes a worktree by hand.
-    explanation: Use wt switch --create <branch>; it runs the hooks that install dependencies, copy gitignored env files and trust mise.
+    explanation: In T3, move this thread onto its own branch with t3_worktree_handoff, and give a child its own checkout with delegate_task isolation 'worktree'. T3 only shows, links and cleans up worktrees it made; wt new and native subagent worktrees stay invisible to it. Outside T3, use wt new <type>/<slug> --no-cd.
   - name: worktree-remove-force
     pattern: '\bgit\b(?:\s+\S+)*?\s+worktree\s+remove\b[^\n;&|]*\s(?:--force|-f)(?=\s|$)'
     severity: high
     description: Force-removes a worktree.
     explanation: Use wt remove <branch>; git worktree remove --force skips the pre-remove hooks and loses gitignored files.
+  - name: worktree-remove
+    pattern: '\bgit\b(?:\s+\S+)*?\s+worktree\s+remove(?=\s|$)(?![^\n;&|]*\s(?:--force|-f)(?=\s|$))'
+    severity: medium
+    description: Removes a worktree by hand.
+    explanation: Use wt remove <branch>; git worktree remove skips the pre-remove hooks and leaves the branch behind.

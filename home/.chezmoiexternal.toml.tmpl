@@ -122,15 +122,16 @@
     refreshPeriod = "168h"
 
 {{- if or .personal (and .work (ne .chezmoi.os "windows")) }}
-# Cloned wherever Claude Code runs; ~/.claude/{memory,rules} symlink here.
+# Drew's Home Repo, cloned wherever Claude Code runs: shared skills (linked by
+# run_after_62-link-hub-skills), the global AGENTS.md (~/.agents/AGENTS.md and
+# ~/.codex/AGENTS.md link here), and the rules, agents, mods and memory that
+# ~/.claude links to through ~/.hub.
 # --ff-only: diverged local commits surface as fetch failures, never a merge.
-[".claude-vault"]
+[{{ .hub.dir | quote }}]
     type = "git-repo"
-    url = "git@github.com:Drewtopia/claude-vault.git"
+    url = "git@github.com:Drewtopia/hub.git"
     refreshPeriod = "168h"
-    [".claude-vault".clone]
-        args = ["--depth=1"]
-    [".claude-vault".pull]
+    [{{ .hub.dir | quote }}.pull]
         args = ["--ff-only"]
 {{- end }}
 

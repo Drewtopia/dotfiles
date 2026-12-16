@@ -14,5 +14,8 @@
 {{- else }}
 - This machine: Linux; interactive shell is zsh.
 {{- end }}
+{{- if ne .chezmoi.os "windows" }}
+- Agent shells are zsh: keep a list in an array (`xs=(a b)`), since an unquoted `$var` is never split on spaces, and name loop variables anything but `path`, which is zsh's array form of `PATH`.
+{{- end }}
 - Drew works on a Mac and a work WSL2 machine: check both before saying something is missing or done.
-- Agent memory and rules live in the `~/.claude-vault/` repo, linked into `~/.claude/`.
+- Agent rules, subagents, mods and memory live in hub (`~/.hub`), linked into `~/.claude/`.

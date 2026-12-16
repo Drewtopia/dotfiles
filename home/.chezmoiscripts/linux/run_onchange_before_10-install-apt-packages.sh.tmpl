@@ -25,7 +25,10 @@ if ! "$mise_bin" bootstrap packages --help >/dev/null 2>&1; then
     echo "❌ $mise_bin has no 'bootstrap packages' (needs mise 2026.7.4+); run: $mise_bin self-update" >&2
     exit 1
 fi
-(cd "$tmpdir" && MISE_TRUSTED_CONFIG_PATHS="$tmpdir" "$mise_bin" bootstrap packages apply --yes --update)
+# mise would also read the list chezmoi wrote on the last apply, which still holds packages
+# since removed; while one of those fails to install, chezmoi never gets to replace it.
+ignored="${MISE_IGNORED_CONFIG_PATHS:+$MISE_IGNORED_CONFIG_PATHS:}$HOME/.config/mise/conf.d/bootstrap.toml"
+(cd "$tmpdir" && MISE_TRUSTED_CONFIG_PATHS="$tmpdir" MISE_IGNORED_CONFIG_PATHS="$ignored" "$mise_bin" bootstrap packages apply --yes --update)
 
 echo "✅ System packages installed!"
 {{ else if eq .chezmoi.os "linux" -}}

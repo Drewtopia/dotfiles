@@ -8,7 +8,7 @@ const path = require('path');
 
 const UNLOCK_MS = 2 * 60 * 60 * 1000;
 const MARKER_DIR = path.join(os.homedir(), '.claude', 'governance-unlock');
-const UNLOCKING = new Set(['edit-governance', 'audit-rules-and-skills', 'reorganize-memory']);
+const UNLOCKING = new Set(['edit-governance', 'reorganize-memory']);
 
 const GOVERNED = [
     /\/\.github\/workflows\//,
@@ -23,6 +23,8 @@ const GOVERNED = [
     /\/\.chezmoitemplates\/claude-settings-merge$/,
     /\/\.claude\/governance-unlock(\/|$)/,
     /\/\.?claude-vault\/(?:[^/]+\/)?(?:rules|mods|\.githooks)\//,
+    // Hub's rules, mods and hooks load into every session, as the vault's did.
+    /\/(?:\.hub|repos\/drew\/hub|worktrees\/hub\/[^/]+)\/(?:rules|mods|hooks)\//,
     /\/(CLAUDE|AGENTS)(\.local)?\.md$/,
     /\/docs\/adr\//,
     /\/CONTEXT(-MAP)?\.md$/,
@@ -60,7 +62,9 @@ function inExistingTemp(fp) {
     const p = path.resolve(fp);
     const realRoots = TEMP_ROOTS.map(r => realAncestor(r));
     try {
-        const real = fs.existsSync(p) ? fs.realpathSync(p) : path.join(fs.realpathSync(path.dirname(p)), path.basename(p));
+        const real = fs.existsSync(p)
+            ? fs.realpathSync(p)
+            : path.join(fs.realpathSync(path.dirname(p)), path.basename(p));
         return realRoots.some(r => underRoot(real, r));
     } catch {
         return false;

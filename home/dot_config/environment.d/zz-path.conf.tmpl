@@ -1,0 +1,10 @@
+{{- if .dev_computer -}}
+# mise's shims and ~/.local/bin for systemd --user services, as .zshenv orders them for shells.
+# Without the shims a service finds no lefthook, commit-check or betterleaks, so git's personal
+# hooks exit 127, and `node` is the distro's. A unit that sets its own PATH
+# (Environment=PATH=...) overrides this line.
+# The name sorts last on purpose: environment.d files are read in name order across every
+# folder, and Ubuntu's 99-environment.conf (a link to /etc/environment) sets PATH outright,
+# discarding a PATH from any file that sorts before it.
+PATH={{ .directories.mise_dir }}/shims:${HOME}/.local/bin:${PATH}
+{{ end -}}

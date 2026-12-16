@@ -1,0 +1,6 @@
+{{- /* Commit-signing key. Written from 1Password so signing never calls 1Password.
+       create_: written only when the file is missing; to rotate, delete it and apply.
+       Empty output (no op or no vault) means no file. */ -}}
+{{- if and (lookPath "op") .opVault -}}
+{{-   onepasswordRead (printf "op://%s/Git Signing Key/private key?ssh-format=openssh" .opVault) | replace "\r\n" "\n" -}}
+{{- end -}}

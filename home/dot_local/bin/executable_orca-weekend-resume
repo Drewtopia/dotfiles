@@ -13,10 +13,14 @@ dry=0
 case "${1:-}" in
   --dry-run) dry=1 ;;
   '') ;;
-  *) echo "usage: orca-weekend-resume [--dry-run]" >&2; exit 2 ;;
+  *)
+    echo "usage: orca-weekend-resume [--dry-run]" >&2; exit 2
+    ;;
 esac
 
-[ -s "$P" ] || { echo "orca-weekend-resume: nothing to resume"; exit 1; }
+[ -s "$P" ] || {
+  echo "orca-weekend-resume: nothing to resume"; exit 1
+}
 
 done_file="$STATE/done-$(date +%F-%H%M%S).jsonl"
 retry="$P.retry"

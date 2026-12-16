@@ -46,7 +46,9 @@ const tail = (text, n) => text.trim().split('\n').slice(-n).join('\n');
 
 function changedFiles(root, base) {
     const committed = git(['-C', root, 'diff', '--name-only', `${base}...HEAD`]);
-    const working = git(['-C', root, 'status', '--porcelain']).split('\n').map(l => l.slice(3));
+    const working = git(['-C', root, 'status', '--porcelain'])
+        .split('\n')
+        .map(l => l.slice(3));
     return [...committed.split('\n'), ...working].filter(Boolean);
 }
 

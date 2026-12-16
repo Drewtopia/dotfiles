@@ -1,0 +1,10 @@
+{{- if and .work .email -}}
+# The personal policy for pushes to Azure DevOps: cchk.toml with the work author's domain,
+# so the personal identity never lands on an Azure repo. lefthook-personal's pre-push picks
+# this file when the push URL is on Azure DevOps. If cchk.toml fails to load, commit-check
+# warns and checks only the author.
+inherit_from = "{{ .chezmoi.homeDir }}/.config/commit-check/cchk.toml"
+
+[commit]
+author_email_pattern = '^.+@{{ .email | splitList "@" | last | replace "." "\\." }}$'
+{{- end }}

@@ -1,0 +1,27 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v5
+        with:
+          version: 2026.12.1
+      # Tools and steps live in mise.toml, so CI runs what `mise run check` runs locally.
+      - run: mise run check
+        env:
+          # chezmoi's gitHub* template functions read it; unauthenticated calls hit the runner IP's rate limit.
+          GITHUB_TOKEN: ${{ github.token }}

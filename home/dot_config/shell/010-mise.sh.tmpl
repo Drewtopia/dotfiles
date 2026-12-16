@@ -3,6 +3,11 @@ export MISE_DATA_DIR="{{ .directories.mise_dir }}"
 
 if command -v mise >/dev/null 2>&1; then
     eval "$(mise activate zsh)"
+    # Agent shells replay this PATH from a snapshot; the shims keep a tool found after an upgrade.
+    case ":$PATH:" in
+        *":$MISE_DATA_DIR/shims:"*) ;;
+        *) export PATH="$PATH:$MISE_DATA_DIR/shims" ;;
+    esac
 
     if [[ -n ${ZSH_NAME} ]]; then
         eval "$(mise completion zsh)"

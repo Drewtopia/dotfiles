@@ -76,6 +76,25 @@
 {{-   $dev_computer = promptBoolOnce . "dev_computer" "Install dev tools on this machine?" -}}
 {{- end -}}
 
+{{/* Agent hosts: each answer installs that host's app and everything that only it uses
+     (its scripts and its own skills). Templates read them with `dig "<key>" true .`, so a
+     machine whose config predates the question keeps the host until `chezmoi init` asks. */}}
+{{- $orca := false -}}
+{{- $t3_code := false -}}
+{{- if $dev_computer -}}
+{{-   $orca = promptBoolOnce . "orca" "Set up Orca (the app, its scripts and its skills) on this machine?" true -}}
+{{-   $t3_code = promptBoolOnce . "t3_code" "Set up T3 Code (the app) on this machine?" true -}}
+{{- end -}}
+
+{{/* Claude Code's Bash sandbox, off by default. On Windows, set claude_sandbox under
+     [data] in chezmoi.toml and run the settings merge; where settings.json links to
+     hub, set "sandbox" in the hub file. For one
+     session only: claude --settings '{"sandbox":{"enabled":true}}'. */}}
+{{- $claude_sandbox := false -}}
+{{- if $dev_computer -}}
+{{-   $claude_sandbox = promptBoolOnce . "claude_sandbox" "Turn on Claude Code's Bash sandbox?" false -}}
+{{- end -}}
+
 {{- $email := "" -}}
 {{- if $opVault -}}
 {{-   if lookPath "op" -}}
@@ -99,13 +118,18 @@
 {{- end -}}
 {{/* The one condition relocation scripts gate on; implies work and windows. */}}
 {{- $relocated := ne $tools_root .chezmoi.homeDir -}}
-{{- $dev_root := printf "%s/dev" $tools_root -}}
+{{- $dev_root := printf "%s/repos" $tools_root -}}
 
 {{/* mise data dir — always use .mise for easy access (see mise.jdx.dev/how-i-use-mise) */}}
 {{- $mise_dir := printf "%s/.mise" $tools_root -}}
 {{- $pnpm_home := printf "%s/.local/share/pnpm" $tools_root -}}
 {{- $vscode_ext_dir := printf "%s/.vscode/extensions" $tools_root -}}
 {{- $vscode_global_storage_dir := printf "%s/.vscode/globalStorage" $tools_root -}}
+
+# One mode for every file chezmoi writes, whatever session runs it. An SSH session on Ubuntu
+# has umask 002, so an apply from one wrote 664 files that a local shell (022) then reports
+# as changed. chezmoi compares no modes on Windows.
+umask = 0o022
 
 # Work-only files that name the employer are committed as encrypted_*.age. The key
 # lives only on work machines (backed up in 1Password); .chezmoiignore skips those
@@ -149,8 +173,16 @@ encryption = "age"
     PATH = '{{ $miseShims }};{{ $miseBin }};{{ join ";" $cleanPathParts }}'
 {{- else }}
 {{/*  ~/.local/bin explicitly: install.sh runs init by full path, and a fresh Linux
-      login shell has no ~/.local/bin on PATH yet. It holds the WSL op shim. */}}
-    PATH = "{{ $mise_dir }}/shims:{{ .chezmoi.homeDir }}/.local/bin:{{ env "PATH" }}"
+      login shell has no ~/.local/bin on PATH yet. It holds the WSL op shim.
+      env "PATH" is the PATH the previous init saved, so keep each entry once or
+      every init prepends these two again. */}}
+{{-   $pathParts := list (printf "%s/shims" $mise_dir) (printf "%s/.local/bin" .chezmoi.homeDir) -}}
+{{-   range $part := splitList ":" (env "PATH") -}}
+{{-     if and $part (not (has $part $pathParts)) -}}
+{{-       $pathParts = append $pathParts $part -}}
+{{-     end -}}
+{{-   end }}
+    PATH = "{{ join ":" $pathParts }}"
 {{- end }}
 
 [data]
@@ -161,6 +193,9 @@ encryption = "age"
   relocated = {{ $relocated }}
   is_wsl = {{ $is_wsl }}
   dev_computer = {{ $dev_computer }}
+  orca = {{ $orca }}
+  t3_code = {{ $t3_code }}
+  claude_sandbox = {{ $claude_sandbox }}
   hostname = {{ $hostname | quote }}
   personal = {{ $personal }}
   osid = {{ $osID | quote }}
@@ -189,10 +224,6 @@ encryption = "age"
 
 [github]
     refreshPeriod = "12h"
-
-[git]
-    autoCommit = true
-    commitMessageTemplate = {{ printf "%q" "{{ promptString `Commit message` }}" }}
 
 {{- if and $dev_computer (ne .chezmoi.os "windows") }}
 [diff]

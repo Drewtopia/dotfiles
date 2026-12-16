@@ -14,10 +14,12 @@ path=("$HOME/.local/bin" ${path:#$HOME/.local/bin})
 path=("/opt/homebrew/bin" ${path:#/opt/homebrew/bin})
 {{- end }}
 
-# Shims for non-interactive shells (topgrade, cron, `zsh -c`) that never source
+# Shims and the mise data folder for non-interactive shells (topgrade, cron,
+# `zsh -c`, agents, GUI apps) that never source
 # .zshrc; interactive shells also run `mise activate`.
 {{- if .dev_computer }}
 path=("{{ .directories.mise_dir }}/shims" ${path:#{{ .directories.mise_dir }}/shims})
+export MISE_DATA_DIR="{{ .directories.mise_dir }}"
 {{- end }}
 
 alias wget="wget --hsts-file='${XDG_DATA_HOME}/wget-hsts'"
@@ -78,7 +80,7 @@ if [[ -z "$SSH_CONNECTION" ]]; then
 fi
 
 # Tools mise owns.
-export HOMEBREW_FORBIDDEN_FORMULAE="bat git-delta eza fd gdu gh glow golangci-lint jless jq lazygit ripgrep yt-dlp age atuin carapace fzf zoxide gitleaks topgrade tokei yq navi neovim python go pipx lsd powerlevel10k direnv"
+export HOMEBREW_FORBIDDEN_FORMULAE="bat git-delta eza fd gdu gh glow golangci-lint jless jq lazygit ripgrep yt-dlp age atuin carapace fzf zoxide gitleaks betterleaks topgrade tokei yq navi neovim python go pipx lsd powerlevel10k direnv"
 
 # superwhisper CLI reads settings from ~/superwhisper, not its ~/Documents default
 export SUPERWHISPER_SETTINGS="$HOME/superwhisper/settings/settings.json"

@@ -1,0 +1,95 @@
+# Plugins and their marketplaces, for Claude and Codex. Read by
+# run_onchange_after_55-add-claude-marketplaces, run_onchange_after_58-install-codex-plugins
+# and claude-settings-merge (enabledPlugins, extraKnownMarketplaces). Topgrade refreshes them.
+# <short-name> = "<owner/repo>"; the short name is the "@mattpocock" in plugin refs.
+
+[marketplaces]
+"claude-plugins-official" = "anthropics/claude-plugins-official"
+"i-have-adhd"             = "ayghri/i-have-adhd"
+"karpathy-skills"         = "forrestchang/andrej-karpathy-skills"
+mattpocock                = "mattpocock/skills"
+"obsidian-skills"         = "kepano/obsidian-skills"
+qmd                       = "tobi/qmd"
+"superpowers-extended-cc-marketplace" = "pcvelz/superpowers"
+ecc                       = "affaan-m/ECC"
+worktrunk                 = "max-sixty/worktrunk"
+humanizer                 = "blader/humanizer"
+superwhisper              = "superultrainc/superwhisper-claude-code"
+"pstack-claude"           = "michael-denyer/pstack-claude"
+redact                    = "Drewtopia/redact"
+impeccable                = "pbakaus/impeccable"
+"1password"               = "1Password/1password-claude-plugin"
+
+# Section = profile (see GLOSSARY.md); a plugin needed in several profiles is
+# listed in each. false = installed but suppressed, kept as a rejection record.
+
+[plugins.always]
+# NOTE: settings merge as a floor under runtime, so a runtime `false` wins;
+# a machine that had it off needs `claude plugin enable` once.
+# The ctx7 CLI (mise) and the context7 rule replace it; the plugin mostly
+# failed to authorize.
+"context7@claude-plugins-official"                 = false
+# No hookify rules in use, yet it runs python3 around every tool call.
+"hookify@claude-plugins-official"                  = false
+"claude-md-management@claude-plugins-official"     = false
+"superpowers@claude-plugins-official"              = false
+"superpowers-extended-cc@superpowers-extended-cc-marketplace" = true
+"claude-code-setup@claude-plugins-official"        = false
+"security-guidance@claude-plugins-official"        = true
+"i-have-adhd@i-have-adhd"                          = true
+# Superseded by the native `outputStyle` setting.
+"explanatory-output-style@claude-plugins-official" = false
+"learning-output-style@claude-plugins-official"    = false
+"ralph-loop@claude-plugins-official"               = false
+"remember@claude-plugins-official"                 = true
+"session-report@claude-plugins-official"           = false
+
+[plugins.personal]
+"superwhisper@superwhisper" = false
+# Off until hub#113 phase 6 (Environments trial): its MCP server asks the 1Password app.
+"1password@1password"       = false
+
+[plugins.dev_computer]
+"qmd@qmd"                                 = false
+# mattpocock-skills covers these; several plugins on one trigger worsen skill selection.
+"code-review@claude-plugins-official"     = false
+"feature-dev@claude-plugins-official"     = false
+"typescript-lsp@claude-plugins-official"  = false
+# Unused: commits ship through `wt step ship`.
+"commit-commands@claude-plugins-official" = false
+"playwright@claude-plugins-official"      = false
+# pr-review-toolkit ships the same code-simplifier agent.
+"code-simplifier@claude-plugins-official" = false
+"plugin-dev@claude-plugins-official"      = false
+"pr-review-toolkit@claude-plugins-official" = true
+# Ships the stable engineering/ + productivity/ skills; the rest of the repo
+# stays on the `npx skills` path in .chezmoidata/skills.yaml.
+"mattpocock-skills@mattpocock"            = true
+"obsidian@obsidian-skills"                = true
+"greptile@claude-plugins-official"        = false
+# Hundreds of skills and agents load at session start; the context cost
+# outweighs the use, and it duplicates mattpocock-skills.
+"ecc@ecc"                                 = false
+"worktrunk@worktrunk"                     = true
+# NOTE: re-add humanizer only as a plugin: via `npx skills` it registers a
+# marketplace-less "humanizer@skills-dir" that `claude plugin update` can't resolve.
+"humanizer@humanizer"                     = false
+"andrej-karpathy-skills@karpathy-skills"  = true
+# Take pstack skills only from this plugin; `npx skills` from cursor/plugins
+# would add bare duplicates beside the namespaced ones.
+"pstack@pstack-claude"                    = true
+# Needs the redact binary from mise; masks secrets and names in prompts and tool results.
+"redact@redact"                           = true
+# Frontend design skill (/impeccable); hooks run its engine on SessionStart, Edit|Write and Stop.
+"impeccable@impeccable"                   = true
+
+
+# Plugins Codex installs too (run_onchange_after_58), for marketplaces that ship
+# a Codex manifest (.agents/plugins/marketplace.json). Repos come from [marketplaces].
+[codex]
+plugins = [
+  "pstack@pstack-claude",
+  "worktrunk@worktrunk",
+  "obsidian@obsidian-skills",
+  "i-have-adhd@i-have-adhd",
+]

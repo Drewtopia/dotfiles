@@ -108,6 +108,9 @@
 [push]
 	autoSetupRemote = true
 	default = current
+	# A bare --force-with-lease also needs the remote tip in the local reflog, so a
+	# background fetch can't make the lease pass.
+	useForceIfIncludes = true
 [rebase]
 	autoSquash = true
 	autoStash = true
@@ -152,7 +155,7 @@
 	insteadOf = https://github.com/Drewtopia/
 {{- end }}
 
-{{- /* Same gate as dot_ssh/private_git_signing.tmpl: no key file, no signing. */}}
+{{- /* Same gate as dot_ssh/create_private_git_signing.tmpl: no key file, no signing. */}}
 {{- if and (lookPath "op") .opVault }}
 # Signs with the key file chezmoi writes from 1Password, through plain ssh-keygen.
 # A private-key path keeps ssh-keygen off the 1Password agent, so commits still
@@ -182,7 +185,20 @@
 	helper = {{ .chezmoi.homeDir }}/.git-azdo-helper.sh
 [includeIf "hasconfig:remote.*.url:https://dev.azure.com/**"]
 	path = ~/.config/git/azure-signing.inc
-[includeIf "hasconfig:remote.*.url:git@ssh.dev.azure.com:**"]
+# After a colon, ** does not cross /, so the SSH forms spell out the path segments.
+[includeIf "hasconfig:remote.*.url:git@ssh.dev.azure.com:*/**"]
+	path = ~/.config/git/azure-signing.inc
+# Azure's own copy-paste URL carries the org as a user, and older orgs use visualstudio.com;
+# lefthook-personal's Azure host match covers the same forms.
+[includeIf "hasconfig:remote.*.url:https://*@dev.azure.com/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:https://*.visualstudio.com/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:*@vs-ssh.visualstudio.com:*/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:ssh://*@ssh.dev.azure.com/**"]
+	path = ~/.config/git/azure-signing.inc
+[includeIf "hasconfig:remote.*.url:ssh://*@vs-ssh.visualstudio.com/**"]
 	path = ~/.config/git/azure-signing.inc
 # GCM's account binding for the Azure org names the employer, so it lives in an encrypted file.
 [include]
@@ -244,6 +260,23 @@
 
 [interactive]
 	diffFilter = delta --color-only
+{{- end }}
+
+{{- if .dev_computer }}
+# Runs ~/.config/lefthook/lefthook-personal.yml in every repo, before the repo's own hook
+# (git 2.54+). Git appends the hook's arguments to the command. Each value is quoted
+# because git reads an unquoted ; as the start of a comment.
+# lefthook would merge a repo's tracked lefthook-local config into this run, letting a
+# cloned repo run its own code, so the command refuses such a repo.
+[hook "personal-pre-commit"]
+	event = pre-commit
+	command = "test -z \"$(git ls-files '*lefthook-local.*')\" || { echo 'This repo tracks a lefthook-local config. Refusing. To trust it: git config hook.personal-pre-commit.enabled false' >&2; exit 1; }; LEFTHOOK_CONFIG=\"$HOME/.config/lefthook/lefthook-personal.yml\" lefthook run pre-commit --tag personal --force"
+[hook "personal-commit-msg"]
+	event = commit-msg
+	command = "test -z \"$(git ls-files '*lefthook-local.*')\" || { echo 'This repo tracks a lefthook-local config. Refusing. To trust it: git config hook.personal-commit-msg.enabled false' >&2; exit 1; }; LEFTHOOK_CONFIG=\"$HOME/.config/lefthook/lefthook-personal.yml\" lefthook run commit-msg --tag personal --force"
+[hook "personal-pre-push"]
+	event = pre-push
+	command = "test -z \"$(git ls-files '*lefthook-local.*')\" || { echo 'This repo tracks a lefthook-local config. Refusing. To trust it: git config hook.personal-pre-push.enabled false' >&2; exit 1; }; LEFTHOOK_CONFIG=\"$HOME/.config/lefthook/lefthook-personal.yml\" lefthook run pre-push --tag personal --force"
 {{- end }}
 
 # Machine- or work-specific entries stay out of this public repo.

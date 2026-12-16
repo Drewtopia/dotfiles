@@ -1,6 +1,6 @@
 'use strict';
 
-// Drives the real hook against a throwaway repo with the real gitleaks. Only the network and
+// Drives the real hook against a throwaway repo with the real leak scanner (betterleaks, else gitleaks). Only the network and
 // secret boundaries are stubbed: `gh` (repo visibility) and `fnox` (private names).
 // Leak samples are assembled at run time so this public file never holds one literally.
 
@@ -55,8 +55,7 @@ function precheck({
     const ghLog = path.join(tmp, 'gh.log');
     fs.writeFileSync(
         path.join(bin, 'gh'),
-        `#!/bin/sh\necho "$*" >> '${ghLog}'\n` +
-            (visibility === 'fail' ? 'exit 1\n' : `echo ${visibility}\n`),
+        `#!/bin/sh\necho "$*" >> '${ghLog}'\n` + (visibility === 'fail' ? 'exit 1\n' : `echo ${visibility}\n`),
         { mode: 0o755 },
     );
     fs.writeFileSync(
@@ -80,9 +79,11 @@ function precheck({
         fs.utimesSync(file, when, when);
     }
 
-    const input = JSON.stringify({ tool_input: { command: command ?? `git commit -m "${message}"` } });
+    const cmd = typeof command === 'function' ? command(repo) : command;
+    const input = JSON.stringify({ tool_input: { command: cmd ?? `git commit -m "${message}"` } });
     const res = spawnSync('bash', [HOOK], {
-        cwd: repo,
+        // `command` as a function names the repo itself, so the hook starts outside it.
+        cwd: typeof command === 'function' ? tmp : repo,
         input,
         encoding: 'utf8',
         env: {
@@ -101,6 +102,17 @@ test('public repo: a staged private IP is blocked', () => {
     const r = precheck({ content: sample.privateIp10 });
     assert.equal(r.code, 2, r.stderr);
 });
+
+for (const form of [
+    'git -C "$R" commit -m "chore: x"',
+    'git -c core.quotepath=off -C "$R" commit -m "chore: x"',
+    'git -C "$R" -C . commit -m "chore: x"',
+]) {
+    test(`public repo: a leak is blocked when the commit names its repo (${form})`, () => {
+        const r = precheck({ content: sample.privateIp10, command: repo => form.replace('$R', repo) });
+        assert.equal(r.code, 2, r.stderr);
+    });
+}
 
 test('public repo: a clean commit passes', () => {
     const r = precheck({ content: 'docs: describe the hook with <host> placeholders' });
@@ -180,19 +192,149 @@ test('a GitHub remote the parser cannot read is scanned as unknown, not private'
 });
 
 test('a cached private answer lasts a day, and a stale one counts as unknown when gh fails', () => {
-    const fresh = precheck({ content: sample.privateIp10, visibility: 'fail', cached: { answer: 'PRIVATE', ageDays: 0.5 } });
+    const fresh = precheck({
+        content: sample.privateIp10,
+        visibility: 'fail',
+        cached: { answer: 'PRIVATE', ageDays: 0.5 },
+    });
     assert.equal(fresh.code, 0, fresh.stderr);
     assert.equal(fresh.ghCalls, '');
-    const stale = precheck({ content: sample.privateIp10, visibility: 'fail', cached: { answer: 'PRIVATE', ageDays: 2 } });
+    const stale = precheck({
+        content: sample.privateIp10,
+        visibility: 'fail',
+        cached: { answer: 'PRIVATE', ageDays: 2 },
+    });
     assert.equal(stale.code, 2, stale.stderr);
-    const refreshed = precheck({ content: sample.privateIp10, visibility: 'PRIVATE', cached: { answer: 'PRIVATE', ageDays: 2 } });
+    const refreshed = precheck({
+        content: sample.privateIp10,
+        visibility: 'PRIVATE',
+        cached: { answer: 'PRIVATE', ageDays: 2 },
+    });
     assert.equal(refreshed.code, 0, refreshed.stderr);
     assert.match(refreshed.ghCalls, /someone\/pub/);
 });
 
 test("public repo: another owner's issue in a commit -F message file is blocked", () => {
     for (const command of ['git commit -F msg.txt', 'git commit --file=msg.txt', 'git commit -q --file msg.txt']) {
-        const r = precheck({ content: 'clean', command, files: { 'msg.txt': `fix: retry, as in ${sample.foreignIssue}\n` } });
+        const r = precheck({
+            content: 'clean',
+            command,
+            files: { 'msg.txt': `fix: retry, as in ${sample.foreignIssue}\n` },
+        });
         assert.equal(r.code, 2, `${command}: ${r.stderr}`);
     }
+});
+
+test('public repo: a -F message file named relative to -C is scanned', () => {
+    const r = precheck({
+        content: 'clean',
+        command: repo => `git -C "${repo}" commit -F msg.txt`,
+        files: { 'msg.txt': `fix: retry, as in ${sample.foreignIssue}\n` },
+    });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+// PR and issue text on a public repo is published the moment gh sends it.
+const ghBody = (body, cmd) => repo => {
+    fs.writeFileSync(path.join(repo, 'body.md'), `${body}\n`);
+    return `cd "${repo}" && ${cmd}`;
+};
+
+test('public repo: a private IP in a gh pr create --body-file is blocked', () => {
+    const r = precheck({
+        content: 'clean',
+        command: ghBody(sample.privateIp10, 'gh pr create --title t --body-file body.md'),
+    });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('public repo: an inline gh issue comment body is scanned', () => {
+    const r = precheck({
+        content: 'clean',
+        command: () => `gh issue comment 5 -R someone/pub --body "${sample.employer}"`,
+    });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('public repo: a link into the private hub repo in gh pr edit text is blocked', () => {
+    const r = precheck({
+        content: 'clean',
+        command: () => `gh pr edit 7 -R someone/pub --body "see ${'Drewtopia'}/hub#12"`,
+    });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('public repo: clean gh pr text passes', () => {
+    const r = precheck({
+        content: 'clean',
+        command: ghBody('Turns the plugin off on Windows.', 'gh pr create --title t -F body.md'),
+    });
+    assert.equal(r.code, 0, r.stderr);
+});
+
+test('private repo: gh pr text is not scanned', () => {
+    const r = precheck({
+        content: 'clean',
+        visibility: 'PRIVATE',
+        command: ghBody(sample.privateIp10, 'gh pr create --title t --body-file body.md'),
+    });
+    assert.equal(r.code, 0, r.stderr);
+});
+
+test('gh -R names the repo whose visibility is checked', () => {
+    const r = precheck({ content: 'clean', command: () => `gh issue edit 3 --repo other/thing --body "x"` });
+    assert.match(r.ghCalls, /repo view other\/thing/);
+});
+
+test('gh -R given as an environment variable checks the repo it holds', () => {
+    process.env.PRECHECK_TEST_TRACKER = 'other/thing';
+    try {
+        const r = precheck({
+            content: 'clean',
+            command: () => `gh issue edit 3 --repo "$PRECHECK_TEST_TRACKER" --body "x"`,
+        });
+        assert.match(r.ghCalls, /repo view other\/thing/);
+    } finally {
+        delete process.env.PRECHECK_TEST_TRACKER;
+    }
+});
+
+test('gh -R naming a variable that holds no owner/repo never sends its value to gh', () => {
+    process.env.PRECHECK_TEST_SECRET = 'not-a-repo-value';
+    try {
+        const r = precheck({
+            content: 'clean',
+            command: () => `gh issue edit 3 --repo "$PRECHECK_TEST_SECRET" --body "x"`,
+        });
+        assert.doesNotMatch(r.ghCalls, /not-a-repo-value/);
+    } finally {
+        delete process.env.PRECHECK_TEST_SECRET;
+    }
+});
+
+test('public repo: gh text chained after a commit is still scanned', () => {
+    const r = precheck({
+        content: 'clean',
+        command: ghBody(sample.privateIp10, 'git commit -m "chore: x" && gh pr create --title t --body-file body.md'),
+    });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test('a PR named by URL is checked against the repo in the URL', () => {
+    const r = precheck({
+        content: 'clean',
+        command: () => `gh pr edit https://github.com/other/thing/pull/5 --body "x"`,
+    });
+    assert.match(r.ghCalls, /repo view other\/thing/);
+});
+
+test('public origin: a private repo URL quoted in the text does not switch the scan off', () => {
+    const r = precheck({
+        content: 'clean',
+        command: ghBody(
+            `${sample.privateIp10} see https://github.com/someone/pub/pull/1`,
+            'gh pr edit 3 --body-file body.md',
+        ),
+    });
+    assert.equal(r.code, 2, r.stderr);
 });

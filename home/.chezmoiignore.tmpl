@@ -18,6 +18,8 @@ Library
 
 {{ if eq .chezmoi.os "linux" }}
 .config/kanata
+# OpenLogi runs on the macOS and Windows hosts; Linux and WSL skip its config.
+.config/openlogi
 {{ end }}
 
 {{ if ne .chezmoi.os "linux" }}
@@ -41,15 +43,31 @@ Library
 .wezterm.lua
 {{ end }}
 
-# Work WSL2 only: the headless Azure DevOps credential fallback (the rest use GCM), the Orca server updater, the Orca sleep and weekend scripts, and session-done.
+# Work WSL2 only: the az shim (Windows az when WSL az has no session), the headless Azure DevOps credential fallback (the rest use GCM), the Orca server updater, the Orca sleep and weekend scripts, and session-done.
 {{ if not (and .work .is_wsl) }}
 .git-azdo-helper.sh
+.local/bin/az
 .local/bin/orca-server-update
 .local/bin/orca-sleep
 .local/bin/orca-sleep-idle
 .local/bin/orca-weekend
 .local/bin/orca-weekend-resume
 .local/bin/session-done
+{{ end }}
+
+# Orca's scripts, where the `orca` answer is no.
+{{ if not (dig "orca" true .) }}
+.local/bin/orca-*
+{{ end }}
+
+# Tokens come from fnox on personal machines, so the plaintext token file is work-only.
+{{ if not .work }}
+.config/shell/015-vault.sh
+{{ end }}
+
+# Codex's config gets FNOX_PROFILE=agent, the same machines where fnox uses the service account.
+{{ if not (and .personal (eq .chezmoi.os "darwin")) }}
+.codex/config.toml
 {{ end }}
 
 # Work-only encrypted files: skipped off work machines and until the age key is restored.
@@ -118,6 +136,16 @@ README.md
 .config/nvim/lazy-lock.json
 
 
+# ~/.hub links to the hub clone, which exists only where the hub external does.
+{{ if not (or .personal (and .work (ne .chezmoi.os "windows"))) }}
+.hub
+{{ end }}
+
+# T3 loads hub's workflows through ~/.t3/service.env; see t3-workflows-hub.
+{{ if not (includeTemplate "t3-workflows-hub" .) }}
+.t3
+{{ end }}
+
 # Claude
 {{- if and (eq .chezmoi.os "windows") .work }}
 # Claude Code is not used on the work Windows host.
@@ -140,7 +168,10 @@ README.md
 # Symlink; requires Developer Mode.
 !.claude/rules
 {{-   else }}
+{{-     if includeTemplate "claude-settings-hub" . }}
+# A link to this machine's settings file in hub. Without one, settings.json is left alone.
 !.claude/settings.json
+{{-     end }}
 !.claude/agents
 !.claude/memory
 !.claude/rules

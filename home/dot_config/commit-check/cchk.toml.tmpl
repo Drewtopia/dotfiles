@@ -1,33 +1,32 @@
-# Personal policy on every machine. The push gate passes it via --config when a repo has no
-# cchk.toml; a repo's local hooks run it as its own check beside the repo's team policy.
+# Personal policy on every machine. lefthook-personal passes it with --config on commit and
+# push, beside whatever team policy a repo's own hooks check.
 
 [commit]
-# Subject length is the repo's rule. commit-check has no off switch (0 and -1 still apply
-# its default 80), so the ceiling sits out of reach.
+# Subject length is the repo's rule. commit-check has no off value: 0 is a 0-character
+# limit and an unset key falls back to 80, so a limit no subject reaches leaves it to the repo.
 subject_max_length = 1000
-{{- if .work }}
-# Work commits carry no AI attribution: no AI trailer and no vendor named in the message.
-# Personal machines leave attribution allowed.
-ai_attribution = "forbid"
+subject_min_length = 0
 # message_pattern replaces commit-check's conventional-commit check, so this policy checks
-# only the banned words; commit types stay with the repo's team policy and commitlint.
+# only what is banned; commit types stay with the repo's team policy and commitlint.
+# Everywhere: the redact Claude Code mod's placeholder text ([LABEL-xxxxxxxx], eight hex
+# digits), which has replaced real trailers before.
+{{- if .work }}
+# With .work set, a commit carries no AI trailer. Without it, attribution is allowed.
+ai_attribution = "forbid"
+# With .work set, the pattern also rejects the vendor words.
 # A path (`.claude/`, `CLAUDE.md`) is not a mention.
-message_pattern = '''^(?!(?i:[\s\S]*(?:(?<!\.)claude(?!\.md)|\.claude(?!/)|anthropic)))'''
+message_pattern = '''^(?![\s\S]*\[[A-Z][A-Z0-9-]*-[0-9a-f]{8}\])(?!(?i:[\s\S]*(?:(?<!\.)claude(?!\.md)|\.claude(?!/)|anthropic)))'''
+{{- else }}
+message_pattern = '''^(?![\s\S]*\[[A-Z][A-Z0-9-]*-[0-9a-f]{8}\])'''
 {{- end }}
-{{- if and .work .email }}
-# The work identity's domain, so a clone made outside the usual path cannot commit under
-# the personal identity.
-author_email_pattern = '^.+@{{ .email | splitList "@" | last | replace "." "\\." }}$'
+{{- if .work }}
+# On a work machine, a push off Azure DevOps must carry .identity.email's domain, so the
+# work identity never lands on a public repo. Pushes to Azure use cchk-azure.toml.
+author_email_pattern = '^.+@{{ .identity.email | splitList "@" | last | replace "." "\\." }}$'
 {{- end }}
 
 [branch]
-# Widened to the Conventional Commit types (+ wip) so everyday branches pass;
-# `agent` covers the AFK orchestrator's agent/issue-<n>-* branches.
-conventional_branch = true
-allow_branch_types = [
-  "feature", "feat", "bugfix", "fix", "hotfix", "release", "chore",
-  "refactor", "docs", "test", "perf", "ci", "style", "build", "revert", "wip",
-  "agent",
-]
-# main/master/HEAD/PR-* are always allowed by default; add the other trunk-likes.
-allow_branch_names = ["develop", "staging"]
+# commit-check's default branch types include the AI agent prefixes. Setting
+# allow_branch_types would replace that list, so the extras are whole-name patterns here:
+# agent/ for the AFK orchestrator's branches, plus wip, revert and staging.
+allow_branch_names = ["agent/.+", "wip/.+", "revert/.+", "staging"]

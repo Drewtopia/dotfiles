@@ -6,10 +6,14 @@
 # command for it, so this calls the RPC through Orca's own runtime client, as orca-link-azure-pr does.
 set -eu
 
-[ $# -eq 1 ] || { echo "usage: orca-sleep <worktree-path>" >&2; exit 2; }
+[ $# -eq 1 ] || {
+  echo "usage: orca-sleep <worktree-path>" >&2; exit 2
+}
 
 APP=${ORCA_APP:-$HOME/.local/opt/orca/current/squashfs-root/orca-ide}
-[ -x "$APP" ] || { echo "orca-sleep: no Orca app at $APP (set ORCA_APP)" >&2; exit 1; }
+[ -x "$APP" ] || {
+  echo "orca-sleep: no Orca app at $APP (set ORCA_APP)" >&2; exit 1
+}
 
 ORCA_ASAR="$(dirname "$APP")/resources/app.asar" WT=$1 ELECTRON_RUN_AS_NODE=1 "$APP" -e '
 const { RuntimeClient } = require(process.env.ORCA_ASAR + "/out/cli/runtime-client.js");
