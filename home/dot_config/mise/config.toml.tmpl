@@ -164,10 +164,17 @@ experimental = true
 activate_aggressive = true
 
 # Project configs under these folders load without a trust prompt, including
-# repos cloned there later. Only my own repos live there; anything else gets
-# a per-file `mise trust`. Global-only, so a repo can't set it for itself.
+# repos cloned there later. Only repos I own or work on live there: my own, the
+# work project's, and worktrees of both. Anything else gets a per-file
+# `mise trust`. Global-only, so a repo can't set it for itself.
+# dev/worktrees holds worktrees from before the move to ~/repos; drop it once empty.
+# The work folder is named after WORK_AZ_PROJECT, read from fnox so this public file
+# never names it; it renders only once fnox's work.toml is in place.
 trusted_config_paths = [
-    '{{ joinPath .chezmoi.homeDir "dev" }}',
+    '{{ joinPath .chezmoi.homeDir "dev" "worktrees" }}',
+{{- if and .work (lookPath "fnox") (stat (joinPath .chezmoi.homeDir ".config/fnox/work.toml")) }}
+    '{{ joinPath .chezmoi.homeDir "repos" (output "fnox" "get" "WORK_AZ_PROJECT" | trim | lower) }}',
+{{- end }}
     '{{ joinPath .chezmoi.homeDir "repos" "drew" }}',
     '{{ joinPath .chezmoi.homeDir "repos" "worktrees" }}',
 ]
