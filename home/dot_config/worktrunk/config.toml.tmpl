@@ -1,9 +1,8 @@
 # chezmoi:template:left-delimiter="<%" right-delimiter="%>"
 # Angle-percent delimiters: worktrunk's double braces and TOML's double brackets collide with the defaults.
 # Per-project hooks belong in each repo's .config/wt.toml, not here.
-# The Mac keeps every repo and worktree under ~/repos; other machines use ~/dev
-# until they move.
-worktree-path = "<% if eq .chezmoi.os "darwin" %>~/repos<% else %>~/dev<% end %>/worktrees/{{ remote_repo }}/{{ branch | sanitize }}"
+# Same folder as T3 Code's worktrees (its worktreesDirectory, named by the repo's folder).
+worktree-path = "~/repos/worktrees/{{ repo }}/{{ branch | sanitize }}"
 
 [list]
 # `summary` renders no column unless `full` is on: both gate on this flag.
@@ -119,19 +118,7 @@ exit 0
 """
 <% end -%>
 
-# `.claude/` is globally ignored, so copy-ignored cannot deliver it to a new worktree.
-# Copies, not symlinks: path-scoped rules do not load through a symlink leaving the worktree.
 [post-start]
-agent-guidance = """
-P={{ primary_worktree_path }}
-[ -d "$P/.claude/rules" ] || [ -d "$P/.claude/hooks" ] || exit 0
-mkdir -p .claude
-for e in rules hooks settings.json; do
-  [ -L ".claude/$e" ] && rm ".claude/$e"
-  [ -e "$P/.claude/$e" ] && cp -R "$P/.claude/$e" .claude/
-done
-exit 0
-"""
 # lefthook-local.yml is gitignored, so a new worktree has none and runs no personal checks.
 lefthook-local = """
 P={{ primary_worktree_path }}
