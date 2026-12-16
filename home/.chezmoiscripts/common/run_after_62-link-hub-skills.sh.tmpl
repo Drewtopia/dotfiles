@@ -1,7 +1,7 @@
 {{- if ne .chezmoi.os "windows" -}}
 {{- if or .personal .work -}}
 #!/usr/bin/env bash
-# Links each skill in the hub clone (~/repos/drew/hub) into ~/.claude/skills.
+# Links each skill in hub (through ~/.hub) into ~/.claude/skills.
 # ~/.claude/skills also holds the npx-installed skills, so it is linked per
 # skill, not as a folder.
 # run_after, not run_onchange: a hub pull adds skills without changing this
@@ -11,7 +11,9 @@
 # carry a .personal marker file, since most hub skills drive work systems.
 # A skill with a .requires file (one command per line) is linked only where
 # every command is on PATH or in ~/.local/bin, on any machine.
-hub="$HOME/repos/drew/hub/skills"
+hub="$HOME/.hub/skills"
+# Links made before ~/.hub point at the clone's real path.
+clone="$HOME/{{ .hub.dir }}/skills"
 dir="$HOME/.claude/skills"
 [ -d "$hub" ] || exit 0
 mkdir -p "$dir"
@@ -47,6 +49,10 @@ for skill in "$hub"/*/; do
     link="$dir/$name"
     if [ -L "$link" ] && [ "$(readlink "$link")" = "$skill" ]; then
         continue
+    elif [ -L "$link" ] && [ "$link" -ef "$skill" ]; then
+        # Same skill by its real path: re-point it through ~/.hub, so it
+        # survives the clone moving.
+        ln -sfn "$skill" "$link" && echo "[hub-skills] relinked $name through ~/.hub"
     elif [ -e "$link" ] || [ -L "$link" ]; then
         echo "[hub-skills] $name: $link already exists, not linked"
     else
@@ -57,7 +63,7 @@ done
 for link in "$dir"/*; do
     [ -L "$link" ] || continue
     target=$(readlink "$link")
-    case "$target" in "$hub"/*) ;; *) continue ;; esac
+    case "$target" in "$hub"/* | "$clone"/*) ;; *) continue ;; esac
     if [ ! -e "$link" ]; then
         rm "$link" && echo "[hub-skills] unlinked $(basename "$link") (gone from hub)"
 {{- if not .work }}
