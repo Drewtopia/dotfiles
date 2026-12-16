@@ -3,7 +3,7 @@
 # tracker. This repo is public; work names belong in age-encrypted files (*.age), which pass.
 # The names come from fnox (~/.config/fnox/work.toml), so this file holds none of them. On a
 # machine without them, it says so and lets the commit through.
-# Also refuses a newly added script or Claude hook that does not say which gap it fills,
+# Also refuses removing or renaming an encrypted_* file, a newly added script or Claude hook that does not say which gap it fills,
 # and any commit on main: main changes only by a merged PR.
 set -uo pipefail
 
@@ -15,6 +15,16 @@ if [ "$branch" = main ]; then
   echo "pre-commit: refused — commit on main. Carry the change to a branch and open a PR:" >&2
   echo "  wt -C ~/.local/share/chezmoi new <type>/<slug> --no-cd" >&2
   echo "  git stash -u && git -C <worktree> stash pop" >&2
+  exit 1
+fi
+
+# An encrypted file stays encrypted: removing or renaming one is how its contents end up in
+# plain text in this public repo. Re-encrypting it in place (a modify) passes.
+gone=$(git diff --cached --name-only --no-renames --diff-filter=D | grep -E '(^|/)encrypted_' || true)
+if [ -n "$gone" ] && [ "${ALLOW_REMOVE_ENCRYPTED:-}" != 1 ]; then
+  echo "pre-commit: refused — this commit removes encrypted files from a public repo:" >&2
+  printf '  %s\n' $gone >&2
+  echo "Agents: stop and ask Drew first. Drew: rerun with ALLOW_REMOVE_ENCRYPTED=1 to allow it." >&2
   exit 1
 fi
 
