@@ -30,7 +30,7 @@ pre-commit:
         - merge
         - rebase
         - run: test -z "$(git remote)"
-      run: echo "Commits to main, master and develop are refused. Make a branch first (wt switch --create <type>/<slug>), or skip with --no-verify." >&2; exit 1
+      run: echo "Commits to main, master and develop are refused. Make a branch first, or skip with --no-verify." >&2; exit 1
     # --unsafe-auto-load-config loads the repo's own .betterleaks.toml or .gitleaks.toml,
     # which betterleaks otherwise ignores.
     personal-secrets:
