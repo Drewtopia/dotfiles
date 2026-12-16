@@ -1,0 +1,4 @@
+{{- $w := onepasswordDetailsFields "Work names" .opVault -}}
+[credential "azrepos:org/{{ $w.az_org.value }}"]
+	username = {{ $w.git_username.value }}
+	azureAuthority = {{ $w.azure_authority.value }}

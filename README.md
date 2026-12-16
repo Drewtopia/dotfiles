@@ -59,12 +59,11 @@ on macOS, Windows Hello on Windows).
 ## Work-only files
 
 A file that differs between work and personal machines is a template branching on
-`.work`. A work-only file that names the employer is committed as `encrypted_*.age`
-(`chezmoi add --encrypt`) and listed in the work block of `.chezmoiignore.tmpl`, so the
-public repo holds only ciphertext. The age key is `~/.config/chezmoi/key.pq.txt`, kept in
-1Password; until it is restored, chezmoi skips the encrypted files.
+`.work`. A work-only file that needs a work name is a template that reads it from the 1Password item
+"Work names" (`onepasswordDetailsFields`) and is listed in the work block of
+`.chezmoiignore.tmpl`, so the public repo holds no work names.
 
-Scripts never spell out a work name: they read it with `fnox get WORK_*` from the encrypted
+Scripts never spell out a work name: they read it with `fnox get WORK_*` from
 `~/.config/fnox/work.toml`. The pre-commit hook in `.githooks/` refuses a staged plain-text
 line that names work.
 
@@ -74,7 +73,7 @@ One tool per job. A new script fills a gap none of these covers, and says which.
 
 | Tool | Owns |
 |---|---|
-| chezmoi | Installing files on each machine; encrypting the private ones in this repo |
+| chezmoi | Installing files on each machine |
 | fnox | Every value: secrets as 1Password references, work names in `work.toml` |
 | mise | Tools, non-secret environment, a project's environments and tasks |
 | worktrunk | Worktree lifecycle, hooks, and the work repo's `ship` / `land` / `sync` |

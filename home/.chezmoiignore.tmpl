@@ -70,8 +70,8 @@ Library
 .codex/config.toml
 {{ end }}
 
-# Work-only encrypted files: skipped off work machines and until the age key is restored.
-{{ if or (not .work) (not (stat (joinPath .chezmoi.homeDir ".config/chezmoi/key.pq.txt"))) }}
+# Work-only files: their work names come from the 1Password item "Work names".
+{{ if not .work }}
 .config/worktrunk/work.toml
 .config/fnox/work.toml
 .config/git/azrepos.inc
