@@ -183,3 +183,9 @@ Library/LaunchAgents/com.drew.t3-serve.plist
 # Retired: the MISTAKES.md readback; hub dropped its SessionStart entry.
 .claude/hooks/session-start-mistakes.sh
 .claude/hooks/tests/session-start-mistakes.test.js
+
+# Retired so T3 Code's own worktrees work as designed: one told primary-checkout sessions to
+# pull, the other linked the primary's .claude/hooks into worktrees.
+.claude/hooks/session-start-behind.sh
+.claude/hooks/tests/session-start-behind.test.js
+.claude/hooks/worktree-guidance-topup.sh

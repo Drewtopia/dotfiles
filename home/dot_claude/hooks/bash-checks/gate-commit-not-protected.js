@@ -49,12 +49,7 @@ function run(input, deps = {}) {
         stderr: [
             `🛑 BLOCKED: commit on protected branch '${branch}'.`,
             '',
-            'Commit on the branch of the stream this work belongs to:',
-            '  wt list                                        # find the stream in flight',
-            '  git stash -u && git -C <stream-path> stash pop # carry the changes there',
-            'No stream yet:',
-            '  wt new <type>/<slug> --no-cd       # new stream, from a fresh origin',
-            '  git switch -c <type>/<slug>        # or carry the changes in place',
+            'Commit on the branch this work belongs to.',
             '',
             `If committing on '${branch}' is truly intentional, run it yourself`,
             'with the ! prefix (runs in your session, bypassing this guard):',
