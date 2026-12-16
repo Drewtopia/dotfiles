@@ -1,3 +1,9 @@
+# Where hub's clone lives, relative to home. The one place that names it:
+# everything else reaches hub through the ~/.hub link, except the hub external
+# and the sandbox denyWrite entry, which render from this value.
+[hub]
+    dir = "repos/drew/hub"
+
 [github]
     username = "Drewtopia"
 
