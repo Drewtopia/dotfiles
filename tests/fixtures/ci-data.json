@@ -15,7 +15,7 @@
   "zshPlugins": [],
   "directories": {
     "tools_root": "/home/ci",
-    "dev_root": "/home/ci/dev",
+    "dev_root": "/home/ci/repos",
     "pnpm_home": "/home/ci/.local/share/pnpm",
     "vscode_ext_dir": "/home/ci/.vscode/extensions",
     "vscode_global_storage_dir": "/home/ci/.config/Code/User/globalStorage",
