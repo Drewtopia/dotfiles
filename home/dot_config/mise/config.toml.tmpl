@@ -164,25 +164,19 @@ experimental = true
 activate_aggressive = true
 
 # Project configs under these folders load without a trust prompt, including
-# repos cloned there later. Only repos I own or work on live there: my own, the
-# work project's, and worktrees of both. Anything else gets a per-file
-# `mise trust`. Global-only, so a repo can't set it for itself.
+# repos cloned there later. Repos sit in ghq layout (~/repos/<host>/<owner>/<repo>).
+# Only repos I own or work on live under these: my own on GitHub, hub at
+# repos/drew until its ~/.hub links move, worktrees, and on work machines the
+# Azure DevOps host and remote-less work repos under repos/local. Anything else
+# gets a per-file `mise trust`. Global-only, so a repo can't set it for itself.
 # dev/worktrees holds worktrees from before the move to ~/repos; drop it once empty.
-# The work folder is named after WORK_AZ_PROJECT, read from fnox so this public file
-# never names it; it renders only once fnox's work.toml is in place and the value
-# resolves. An empty value would trust all of ~/repos, so then the line is left out.
-{{- /* From home, so no project fnox.toml in chezmoi's cwd joins in; a fnox error
-       (1Password locked, item missing) leaves the value empty, not the apply failed.
-       No sh on Windows. Same pattern as dot_config/atuin/config.toml.tmpl. */}}
-{{- $workProject := "" }}
-{{- if and .work (lookPath "fnox") (ne .chezmoi.os "windows") (stat (joinPath .chezmoi.homeDir ".config/fnox/work.toml")) }}
-{{-   $workProject = output "sh" "-c" "cd && fnox get WORK_AZ_PROJECT 2>/dev/null || true" | trim | lower }}
-{{- end }}
 trusted_config_paths = [
     '{{ joinPath .chezmoi.homeDir "dev" "worktrees" }}',
-{{- if $workProject }}
-    '{{ joinPath .chezmoi.homeDir "repos" $workProject }}',
+{{- if .work }}
+    '{{ joinPath .chezmoi.homeDir "repos" "dev.azure.com" }}',
+    '{{ joinPath .chezmoi.homeDir "repos" "local" }}',
 {{- end }}
+    '{{ joinPath .chezmoi.homeDir "repos" "github.com" "Drewtopia" }}',
     '{{ joinPath .chezmoi.homeDir "repos" "drew" }}',
     '{{ joinPath .chezmoi.homeDir "repos" "worktrees" }}',
 ]
