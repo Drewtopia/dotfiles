@@ -100,6 +100,8 @@ test('governs hub rules, mods and hooks in the checkout and in a worktree', () =
         '/home/u/dev/worktrees/hub/feat-x/rules/t3-replies.md',
         '/home/u/repos/drew/hub/mods/vault-push/hooks/register.tsx',
         '/home/u/repos/drew/hub/hooks/block-windows-root-files.cjs',
+        '/home/u/repos/github.com/Drewtopia/hub/rules/t3-replies.md',
+        '/home/u/repos/worktrees/hub/t3-abc/hooks/register.cjs',
     ]) {
         assert.ok(isGoverned(p), p);
     }

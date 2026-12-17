@@ -23,8 +23,9 @@ const GOVERNED = [
     /\/\.chezmoitemplates\/claude-settings-merge$/,
     /\/\.claude\/governance-unlock(\/|$)/,
     /\/\.?claude-vault\/(?:[^/]+\/)?(?:rules|mods|\.githooks)\//,
-    // Hub's rules, mods and hooks load into every session, as the vault's did.
-    /\/(?:\.hub|repos\/drew\/hub|worktrees\/hub\/[^/]+)\/(?:rules|mods|hooks)\//,
+    // Hub's rules, mods and hooks load into every session, as the vault's did. Any folder named
+    // hub counts, so the guard holds wherever the clone lives.
+    /\/(?:\.?hub|worktrees\/hub\/[^/]+)\/(?:rules|mods|hooks)\//,
     /\/(CLAUDE|AGENTS)(\.local)?\.md$/,
     /\/docs\/adr\//,
     /\/CONTEXT(-MAP)?\.md$/,
