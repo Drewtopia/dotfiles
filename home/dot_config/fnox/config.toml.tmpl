@@ -1,6 +1,8 @@
-{{- /* Import the work names only where chezmoi installs work.toml (the same condition as the
-     work-only block in .chezmoiignore.tmpl): a missing import breaks every fnox command. */ -}}
-{{- if and .work (stat (joinPath .chezmoi.homeDir ".config/chezmoi/key.txt")) -}}
+{{- /* Import the work names only where work.toml resolves: the hub file its link points at, or a
+     file from before the link. The hub file is checked because this renders before the same
+     apply creates the link. A missing import breaks every fnox command. */ -}}
+{{- $home := .chezmoi.homeDir -}}
+{{- if and .work (or (stat (joinPath $home ".hub/work/config/fnox/work.toml")) (stat (joinPath $home ".config/fnox/work.toml"))) -}}
 import = ["./work.toml"]
 
 {{ end -}}
