@@ -70,12 +70,18 @@ Library
 .codex/config.toml
 {{ end }}
 
-# Work-only encrypted files: skipped off work machines and until the age key is restored.
-{{ if or (not .work) (not (stat (joinPath .chezmoi.homeDir ".config/chezmoi/key.txt"))) }}
-.config/worktrunk/work.toml
-.config/fnox/work.toml
-.config/git/azrepos.inc
-{{ end }}
+# Links to work-only config in hub. Skipped off work machines, and while hub's clone lacks the
+# file, so an apply never swaps a working file for a dangling link.
+{{- $hubConfig := joinPath .chezmoi.homeDir ".hub" "work" "config" }}
+{{- range $target, $source := dict
+      ".config/worktrunk/work.toml" "worktrunk/work.toml"
+      ".config/fnox/work.toml" "fnox/work.toml"
+      ".config/git/azrepos.inc" "git/azrepos.inc"
+      ".local/share/worktree-ports" "worktree-ports/write.sh" }}
+{{-   if or (not $.work) (not (stat (joinPath $hubConfig $source))) }}
+{{ $target }}
+{{-   end }}
+{{- end }}
 
 {{ if ne .chezmoi.os "windows" }}
 .chezmoiscripts/windows/**
