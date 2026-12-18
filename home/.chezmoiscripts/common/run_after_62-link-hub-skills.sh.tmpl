@@ -13,7 +13,7 @@
 # every command is on PATH or in ~/.local/bin, on any machine.
 hub="$HOME/.hub/skills"
 # Links made before ~/.hub point at the clone's real path.
-clone="$HOME/{{ .hub.dir }}/skills"
+clone="$HOME/{{ includeTemplate "hub-dir" . }}/skills"
 dir="$HOME/.claude/skills"
 [ -d "$hub" ] || exit 0
 mkdir -p "$dir"

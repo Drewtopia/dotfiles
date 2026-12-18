@@ -63,7 +63,7 @@ managed=$(cat <<'CHEZMOI_SETTINGS_EOF'
         "~/.local/share/atuin"
       ],
       "denyWrite": [
-        "~/{{ .hub.dir }}/hooks"
+        "~/{{ includeTemplate "hub-dir" . }}/hooks"
       ]
     },
     "network": {

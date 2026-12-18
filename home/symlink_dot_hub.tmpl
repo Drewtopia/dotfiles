@@ -1,1 +1,1 @@
-{{ .chezmoi.homeDir }}/{{ .hub.dir }}
+{{ joinPath .chezmoi.homeDir (includeTemplate "hub-dir" .) }}

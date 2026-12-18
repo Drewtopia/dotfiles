@@ -173,10 +173,10 @@ activate_aggressive = true
 trusted_config_paths = [
     '{{ joinPath .chezmoi.homeDir "dev" "worktrees" }}',
 {{- if .work }}
-    '{{ joinPath .chezmoi.homeDir "repos" "dev.azure.com" }}',
+    '{{ joinPath .chezmoi.homeDir .repos.root "dev.azure.com" }}',
 {{- end }}
-    '{{ joinPath .chezmoi.homeDir "repos" "github.com" "Drewtopia" }}',
-    '{{ joinPath .chezmoi.homeDir "repos" "worktrees" }}',
+    '{{ joinPath .chezmoi.homeDir .repos.root "github.com" .github.username }}',
+    '{{ joinPath .chezmoi.homeDir .repos.root "worktrees" }}',
 ]
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
 
