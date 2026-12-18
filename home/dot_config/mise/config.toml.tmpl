@@ -165,19 +165,18 @@ activate_aggressive = true
 
 # Project configs under these folders load without a trust prompt, including
 # repos cloned there later. Repos sit in ghq layout (~/repos/<host>/<owner>/<repo>).
-# Only repos I own or work on live under these: my own on GitHub, hub at
-# repos/drew until its ~/.hub links move, worktrees, and on work machines the
-# Azure DevOps host, which also holds work repos with no remote. Anything else
+# Only repos I own or work on live under these: my own on GitHub (hub too),
+# worktrees, and on work machines the Azure DevOps host, which also holds work
+# repos with no remote. Anything else
 # gets a per-file `mise trust`. Global-only, so a repo can't set it for itself.
 # dev/worktrees holds worktrees from before the move to ~/repos; drop it once empty.
 trusted_config_paths = [
     '{{ joinPath .chezmoi.homeDir "dev" "worktrees" }}',
 {{- if .work }}
-    '{{ joinPath .chezmoi.homeDir "repos" "dev.azure.com" }}',
+    '{{ joinPath .chezmoi.homeDir .repos.root "dev.azure.com" }}',
 {{- end }}
-    '{{ joinPath .chezmoi.homeDir "repos" "github.com" "Drewtopia" }}',
-    '{{ joinPath .chezmoi.homeDir "repos" "drew" }}',
-    '{{ joinPath .chezmoi.homeDir "repos" "worktrees" }}',
+    '{{ joinPath .chezmoi.homeDir .repos.root "github.com" .github.username }}',
+    '{{ joinPath .chezmoi.homeDir .repos.root "worktrees" }}',
 ]
 idiomatic_version_file_enable_tools = ['node', 'pnpm']
 

@@ -127,11 +127,11 @@
 # ~/.codex/AGENTS.md link here), and the rules, agents, mods and memory that
 # ~/.claude links to through ~/.hub.
 # --ff-only: diverged local commits surface as fetch failures, never a merge.
-[{{ .hub.dir | quote }}]
+[{{ includeTemplate "hub-dir" . | quote }}]
     type = "git-repo"
-    url = "git@github.com:Drewtopia/hub.git"
+    url = "git@github.com:{{ .github.username }}/hub.git"
     refreshPeriod = "168h"
-    [{{ .hub.dir | quote }}.pull]
+    [{{ includeTemplate "hub-dir" . | quote }}.pull]
         args = ["--ff-only"]
 {{- end }}
 

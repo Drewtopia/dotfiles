@@ -1,0 +1,3 @@
+{{- /* hub's clone, relative to home: <repos.root>/github.com/<github.username>/hub,
+       where T3 and ghq clone it. */ -}}
+{{- joinPath .repos.root "github.com" .github.username "hub" -}}
