@@ -3,7 +3,7 @@
 # the sandbox denyWrite entry and the hub-skills cleanup of old real-path links,
 # which render from this value.
 [hub]
-    dir = "repos/drew/hub"
+    dir = "repos/github.com/Drewtopia/hub"
 
 [github]
     username = "Drewtopia"
