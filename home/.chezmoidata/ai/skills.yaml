@@ -85,8 +85,8 @@ skill_repos:
       - playwright-ci
       - playwright-core
   - repo: t3dotgg/tstack
-    # Left out: catch-up (hub ships its own) and full-stop (dictating the
-    # punctuation would trigger it).
+    # Left out: full-stop (dictating the punctuation would trigger it).
+    # catch-up replaces hub's skill of the same name.
     # Kept despite overlapping installed skills, because each does what those don't:
     # - babysit-pr: waits on T3's watch_pull_request, which only wakes the thread
     #   and has no triage rules. pstack:babysit has rules but polls with `loop`.
@@ -106,3 +106,4 @@ skill_repos:
       - babysit-pr
       - modernize
       - leaving-pr-comments
+      - catch-up
