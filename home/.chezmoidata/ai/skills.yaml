@@ -84,3 +84,15 @@ skill_repos:
     skills:
       - playwright-ci
       - playwright-core
+  - repo: t3dotgg/tstack
+    # Left out: catch-up (hub ships its own) and full-stop (dictating the
+    # punctuation would trigger it).
+    skills:
+      - full-send
+      - council
+      - sol-loop
+      - file-pr
+      - takeover
+      - babysit-pr
+      - modernize
+      - leaving-pr-comments
