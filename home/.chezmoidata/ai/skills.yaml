@@ -84,3 +84,26 @@ skill_repos:
     skills:
       - playwright-ci
       - playwright-core
+  - repo: t3dotgg/tstack
+    # Left out: full-stop (dictating the punctuation would trigger it).
+    # catch-up replaces hub's skill of the same name.
+    # Kept despite overlapping installed skills, because each does what those don't:
+    # - babysit-pr: waits on T3's watch_pull_request, which only wakes the thread
+    #   and has no triage rules. pstack:babysit has rules but polls with `loop`.
+    # - council: scored rounds across three providers, fixing until all pass.
+    #   mattpocock-skills:code-review and pstack:interrogate report once, fix
+    #   nothing, and by default run on Claude models only.
+    # - sol-loop: the same gap, filled by one GPT reviewer and capped rounds.
+    # - file-pr: checks for an existing PR, titles it and opens it.
+    #   mattpocock-skills:pr only supplies the body template, which still applies.
+    # full-send and takeover also call babysit-pr; takeover calls file-pr.
+    skills:
+      - full-send
+      - council
+      - sol-loop
+      - file-pr
+      - takeover
+      - babysit-pr
+      - modernize
+      - leaving-pr-comments
+      - catch-up
