@@ -38,8 +38,9 @@ chezmoi = "latest"
 "aqua:FiloSottile/age" = "latest"
 "aqua:dundee/gdu" = "latest"
 "aqua:golangci/golangci-lint" = "latest"
-# Held to 1.x: v2 drops `git --staged`, which the Claude commit precheck runs.
-betterleaks = "1"
+# Held to 2.x: a major version can drop flags lefthook-personal.yml and the Claude commit
+# precheck pass, as v2 dropped `git --staged`.
+betterleaks = "2"
 # lefthook: git hooks. The global git config's hook.personal-* entries run
 # ~/.config/lefthook/lefthook-personal.yml in every repo.
 lefthook = "latest"
