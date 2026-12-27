@@ -10,12 +10,15 @@ id = "private-ip"
 description = "Private IPv4 address (10/8, 172.16/12, 192.168/16)"
 regex = '''\b(?:10\.(?:25[0-5]|2[0-4]\d|1?\d?\d)|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\b'''
 keywords = ["10.", "172.", "192.168."]
+# Naming a range by its base address (10.0.0.0/8) describes it without revealing a host.
+filter = '''finding.match in ["10.0.0.0", "172.16.0.0", "192.168.0.0"]'''
 
 [[rules]]
 id = "cgnat-ip"
 description = "CGNAT address (100.64/10), the range tailnet nodes get"
 regex = '''\b100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\.(?:25[0-5]|2[0-4]\d|1?\d?\d)\b'''
 keywords = ["100."]
+filter = '''finding.match == "100.64.0.0"'''
 
 [[rules]]
 id = "tailscale-host"
@@ -28,24 +31,16 @@ id = "foreign-issue-ref"
 description = "owner/repo#N for an owner other than Drewtopia: a backlink into someone else's tracker"
 regex = '''\b[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+#\d+\b'''
 keywords = ["#"]
-    [[rules.allowlists]]
-    regexTarget = "match"
-    regexes = ['''(?i)^drewtopia/''']
-    # Only the commit message (scanned from stdin, which has no path) creates a backlink;
-    # a file citing an upstream issue is explaining a workaround.
-    [[rules.allowlists]]
-    paths = ['''.''']
+# Only the commit message (scanned from stdin, which has no path) creates a backlink;
+# a file citing an upstream issue is explaining a workaround.
+filter = '''
+(attributes["path"] ?? "") != ""
+|| matchesAny(finding.match, ["(?i)^drewtopia/"])
+'''
 
 [[rules]]
 id = "private-repo-ref"
 description = "A link to an issue or PR in Drew's private hub repo"
 regex = '''(?i)\bDrewtopia/hub(?:#\d+|/(?:issues|pull)/\d+)'''
 keywords = ["drewtopia/hub"]
-    [[rules.allowlists]]
-    paths = ['''.''']
-
-# Naming a range by its base address (10.0.0.0/8) describes it without revealing a host.
-[[allowlists]]
-targetRules = ["private-ip", "cgnat-ip"]
-regexTarget = "match"
-regexes = ['''^(?:10\.0\.0\.0|172\.16\.0\.0|192\.168\.0\.0|100\.64\.0\.0)$''']
+filter = '''(attributes["path"] ?? "") != ""'''

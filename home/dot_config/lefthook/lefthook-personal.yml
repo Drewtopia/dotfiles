@@ -31,12 +31,16 @@ pre-commit:
         - rebase
         - run: test -z "$(git remote)"
       run: echo "Commits to main, master and develop are refused. Make a branch first, or skip with --no-verify." >&2; exit 1
-    # --unsafe-auto-load-config loads the repo's own .betterleaks.toml or .gitleaks.toml,
-    # which betterleaks otherwise ignores.
+    # betterleaks ignores a repo's own .betterleaks.toml unless told to read it. bash, because
+    # lefthook runs sh, and dash has no pipefail: without it a failed git diff scans as clean.
+    # mise x, because a bare betterleaks is the version the repo pins, whose flags can differ.
     personal-secrets:
       tags: [personal]
       skip: [merge, rebase]
-      run: betterleaks git --staged --redact --no-banner --unsafe-auto-load-config .
+      run: |
+        [ ! -f .betterleaks.toml ] || export BETTERLEAKS_CONFIG=.betterleaks.toml
+        bash -o pipefail -c 'git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ |
+          mise -q x betterleaks@2 -- betterleaks stdin --git-diff --redact --no-banner'
 
 pre-push:
   commands:
@@ -51,6 +55,7 @@ pre-push:
         # DevOps (cchk-azure.toml, when the machine has one), the personal domain elsewhere.
         cchk="$HOME/.config/commit-check/cchk.toml"
         [ -f "${cchk%.toml}-azure.toml" ] && printf '%s\n' {2} | grep -qiE '^([a-z+]+://)?([^/@]*@)?([^/@:]*\.)?(dev\.azure\.com|visualstudio\.com)[:/]' && cchk="${cchk%.toml}-azure.toml"
+        [ ! -f .betterleaks.toml ] || export BETTERLEAKS_CONFIG=.betterleaks.toml
         while read -r _ sha rref _; do
           case "$rref" in
             refs/heads/main|refs/heads/master|refs/heads/develop)
@@ -64,5 +69,6 @@ pre-push:
           for c in $(git rev-list "$sha" --not --remotes); do
             commit-check --message --author-email --no-banner --config "$cchk" --rev "$c" || exit 1
           done
-          betterleaks git --log-opts="$sha --not --remotes" --redact --no-banner --unsafe-auto-load-config . || exit 1
+          bash -o pipefail -c 'git log -p "$1" --not --remotes --format=medium --no-abbrev-commit --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ |
+            mise -q x betterleaks@2 -- betterleaks stdin --git-diff --redact --no-banner' _ "$sha" || exit 1
         done

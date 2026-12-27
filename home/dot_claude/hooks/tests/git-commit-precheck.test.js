@@ -1,6 +1,6 @@
 'use strict';
 
-// Drives the real hook against a throwaway repo with the real leak scanner (betterleaks, else gitleaks). Only the network and
+// Drives the real hook against a throwaway repo with the real leak scanner (betterleaks v2). Only the network and
 // secret boundaries are stubbed: `gh` (repo visibility) and `fnox` (private names).
 // Leak samples are assembled at run time so this public file never holds one literally.
 
@@ -89,6 +89,8 @@ function precheck({
         env: {
             ...process.env,
             HOME: tmp,
+            // mise finds the installed betterleaks here, not under the throwaway HOME.
+            MISE_DATA_DIR: process.env.MISE_DATA_DIR ?? path.join(os.homedir(), '.local', 'share', 'mise'),
             XDG_CACHE_HOME: path.join(tmp, 'cache'),
             PATH: `${bin}:${process.env.PATH}`,
         },
