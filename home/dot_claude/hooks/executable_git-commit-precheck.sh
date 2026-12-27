@@ -125,8 +125,9 @@ leak_config() {
 }
 
 # Asked for by version, because a bare betterleaks is the one the repo pins, whose flags can differ.
+# --no-config, because mise x trusts and runs the repo's mise.toml, which could switch this off.
 LEAKS=()
-command -v mise >/dev/null 2>&1 && LEAKS=(mise -q x betterleaks@2 -- betterleaks)
+command -v mise >/dev/null 2>&1 && LEAKS=(mise -q --no-config x betterleaks@2 -- betterleaks)
 
 # gh text first: a command can commit and then open a PR.
 if [[ "$IS_GH" -eq 1 && ${#LEAKS[@]} -gt 0 ]]; then
@@ -144,9 +145,9 @@ if [[ "$IS_GH" -eq 1 && ${#LEAKS[@]} -gt 0 ]]; then
     [[ "$(repo_visibility)" == PRIVATE ]] && { [[ -z "$GH_REPO" ]] || [[ "$(repo_visibility "$GH_REPO")" == PRIVATE ]]; } && GH_PRIVATE=1
     if [[ "$GH_PRIVATE" -eq 0 ]] && LEAK_CONFIG=$(leak_config); then
         LEAKED=0
-        printf '%s\n' "$COMMAND" | "${LEAKS[@]}" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
+        printf '%s\n' "$COMMAND" | "${LEAKS[@]}" stdin --redact --no-banner --config "$LEAK_CONFIG" >&2 || LEAKED=1
         if [[ -n "$MSG_FILE" ]]; then
-            "${LEAKS[@]}" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" 2>&1 >&2 || LEAKED=1
+            "${LEAKS[@]}" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" >&2 || LEAKED=1
         fi
         rm -f "$LEAK_CONFIG"
         if [[ "$LEAKED" -eq 1 ]]; then
@@ -163,8 +164,11 @@ fi
 REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$REPO_ROOT" || exit 0
 
-STAGED_COUNT=$(git diff --cached --name-only --diff-filter=ACMR | wc -l)
-[[ "$STAGED_COUNT" -eq 0 ]] && exit 0
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR) || {
+    echo "BLOCKED: git could not list the staged files, so they were not scanned for leaks." >&2
+    exit 2
+}
+[[ -z "$STAGED" ]] && exit 0
 
 if [[ ${#LEAKS[@]} -eq 0 ]]; then
     echo "INFO: git-commit-precheck: no mise to run betterleaks; public-repo leak check skipped." >&2
@@ -176,12 +180,12 @@ LEAK_CONFIG=$(leak_config) || exit 0
 # pipefail (set above) turns a failed git diff into a block instead of an empty, clean scan.
 LEAKED=0
 git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ \
-    | "${LEAKS[@]}" stdin --git-diff --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
+    | "${LEAKS[@]}" stdin --git-diff --redact --no-banner --config "$LEAK_CONFIG" >&2 || LEAKED=1
 # The commit message is in the command text, so scan that too.
 printf '%s\n' "$COMMAND" \
-    | "${LEAKS[@]}" stdin --redact --no-banner --config "$LEAK_CONFIG" 2>&1 >&2 || LEAKED=1
+    | "${LEAKS[@]}" stdin --redact --no-banner --config "$LEAK_CONFIG" >&2 || LEAKED=1
 if [[ -n "$MSG_FILE" ]]; then
-    "${LEAKS[@]}" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" 2>&1 >&2 || LEAKED=1
+    "${LEAKS[@]}" stdin --redact --no-banner --config "$LEAK_CONFIG" <"$MSG_FILE" >&2 || LEAKED=1
 fi
 rm -f "$LEAK_CONFIG"
 if [[ "$LEAKED" -eq 1 ]]; then

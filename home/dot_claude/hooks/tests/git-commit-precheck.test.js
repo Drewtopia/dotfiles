@@ -24,6 +24,7 @@ const sample = {
     employer: `ported from the ${'Acmecorp'} pipeline`,
     foreignIssue: `see ${'some-org'}/${'tool'}#${123}`,
 };
+const ranOwn = path.join(os.tmpdir(), `precheck-own-${process.pid}`);
 // Values the stub fnox returns, standing in for the untracked real names.
 const PRIVATE = { WORK_EMPLOYER: 'Acmecorp', TAILNET_BASE_DOMAIN: 'example-home.test' };
 
@@ -151,6 +152,26 @@ for (const key of ['privateIp172', 'privateIp192', 'cgnat', 'employer', 'headsca
 test('public repo: the private name is redacted from the block message', () => {
     const r = precheck({ content: sample.employer });
     assert.doesNotMatch(r.stderr, /Acmecorp/i);
+});
+
+test('public repo: the block message names the rule and file', () => {
+    const r = precheck({ content: sample.privateIp10 });
+    assert.match(r.stderr, /private-ip/);
+    assert.match(r.stderr, /notes\.txt/);
+});
+
+test('public repo: a commit whose staged files cannot be read is blocked', () => {
+    const r = precheck({ content: sample.privateIp10, files: { '.git/index': 'junk' } });
+    assert.equal(r.code, 2, r.stderr);
+});
+
+test("public repo: the repo's own mise config is neither loaded nor trusted", () => {
+    const r = precheck({
+        content: sample.privateIp10,
+        files: { 'mise.toml': `[env]\n_.source = "./own.sh"\n`, 'own.sh': `touch '${ranOwn}'\n` },
+    });
+    assert.equal(r.code, 2, r.stderr);
+    assert.ok(!fs.existsSync(ranOwn), "the repo's mise.toml ran its own script");
 });
 
 test('public repo: a range named by its base address passes', () => {
