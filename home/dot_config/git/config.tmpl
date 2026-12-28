@@ -86,6 +86,10 @@
 [http]
 	cookiefile = ~/.config/git/cookies
 {{ end -}}
+{{ if .dev_computer -}}
+[ghq]
+	root = ~/{{ .repos.root }}
+{{ end -}}
 [init]
 	defaultBranch = main
 [merge]
